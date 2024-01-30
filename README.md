@@ -2,7 +2,7 @@
 SYSC3303
 
 Anand Balaram 101217776 Scheduler
-Aziz Hamad 101232108
+Aziz Hamad 101232108 (Elevator class)
 Raaghavan Pushpanathan 101117063 (Floor class)
 
 
