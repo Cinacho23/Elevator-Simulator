@@ -4,4 +4,7 @@ SYSC3303
 Anand Balaram 101217776 Scheduler
 Aziz Hamad 101232108
 Raaghavan Pushpanathan 101117063
+
+
 Antonio Cinotti Ballarte 101181965
+Responsible for UML class and sequence diagrams
