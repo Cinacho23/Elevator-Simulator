@@ -3,7 +3,7 @@ SYSC3303
 
 Anand Balaram 101217776 Scheduler
 Aziz Hamad 101232108
-Raaghavan Pushpanathan 101117063
+Raaghavan Pushpanathan 101117063 (Floor class)
 
 
 Antonio Cinotti Ballarte 101181965
