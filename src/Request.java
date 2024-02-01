@@ -12,4 +12,19 @@ public class Request {
         this.up = up;
         this.requestedFloor = requestedFloor;
     }
+    public Date getTime() {
+        return time;
+    }
+
+    public int getCurrentFloor() {
+        return currentFloor;
+    }
+
+    public boolean isUp() {
+        return up;
+    }
+
+    public int getRequestedFloor() {
+        return requestedFloor;
+    }
 }
