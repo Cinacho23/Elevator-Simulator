@@ -3,17 +3,22 @@ import java.util.Arrays;
 import java.util.Date;
 
 public class Floor implements Runnable{
-  
     private String[] inputs;
-    private RequestBuffer requestBuffer;
+    private RequestBuffer readBuffer;
+    private RequestBuffer writeBuffer;
   
-    public Floor(String[] in, RequestBuffer requestBuffer)
+    public Floor(RequestBuffer readBuffer, RequestBuffer writeBuffer)
     {
-        this.inputs = in;
-        this.requestBuffer = requestBuffer;
+        this.readBuffer = readBuffer;
+        this.writeBuffer = writeBuffer;
     }
 
-    // This function converts a string input into a new Request class
+    //Set inputs
+    public void setInputs(String[] inputs){
+        this.inputs = inputs;
+    }
+
+    // This function converts a string input into a new Request object
     private Request StrToReq(String in)
     {
         // turn the string into separate values
@@ -23,12 +28,12 @@ public class Floor implements Runnable{
         {
             Date time = new Date(Integer.parseInt(data[0]));
             int id = Integer.parseInt(data[1]);
-            boolean isFloor = Integer.parseInt(data[2]) == 1; // input as 1 for floor, 0 or anything else for elevator SUBJECT TO CHANGE
-            int button = Integer.parseInt(data[3]); // if we have a floor, 0 = down, 1 = up
+            int button = Integer.parseInt(data[2]);
+            int requestedFloor = Integer.parseInt(data[3]);
 
             // create and return a request using the parsed values
-            return new Request(time, id, isFloor, button);
-
+            // TODO: figure out request format, currently using placeholder
+            return new Request(time, id, button, requestedFloor);
         }
         catch(Exception e)
         {
@@ -40,7 +45,6 @@ public class Floor implements Runnable{
         System.out.println("Strange input found");
         return null;
     }
-
     @Override
     public void run()
     {
@@ -55,10 +59,25 @@ public class Floor implements Runnable{
                 //Convert input to Request
                 Request request = StrToReq(input);
                 //Add request to RequestBuffer
-                requestBuffer.put(request);
+                writeBuffer.put(request);
             }
         } else {
             System.out.println("No inputs received");
+        }
+        //Continuously check for input that is sent from Scheduler
+        while(true) {
+            //Retrieve request from Scheduler
+            Request response = readBuffer.get();
+            //Only testing for communication between threads
+            //Show that the program can pass the data back and forth
+            if(response != null){
+                System.out.println("Scheduler Request: " + response);
+            }
+
+            try {
+                //delay between iterations
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {}
         }
     }
 }
