@@ -1,7 +1,11 @@
 # SYSC3303_A3-5
 
 Anand Balaram 101217776 Responsible for Scheduler class
+
 Aziz Hamad 101232108 Responsible for Elevator class
+
 Raaghavan Pushpanathan 101117063 Responsible for Floor class
+
 Alan Tang 101182160 Responsible for starting the program and parsing files in Floor class
+
 Antonio Cinotti Ballarte 101181965 Responsible for UML class and sequence diagrams
