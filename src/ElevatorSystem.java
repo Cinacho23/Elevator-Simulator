@@ -1,11 +1,10 @@
-import java.util.Date;
 public class ElevatorSystem implements Runnable {
     private final RequestsBuffer readBuffer;
     private final RequestsBuffer writeBuffer;
     private int currentFloor;
     private Integer destinationFloor = null;
     private boolean running;
-    
+
     public ElevatorSystem(RequestsBuffer read, RequestsBuffer write) {
         this.readBuffer = read;
         this.writeBuffer = write;
@@ -19,30 +18,25 @@ public class ElevatorSystem implements Runnable {
         }
     }
     private synchronized void processRequests() {
+        Request request = null;
         while (destinationFloor == null) {
             try {
-                Request request = readBuffer.get(); // wait for button to be pressed
+                request = readBuffer.get(); 
                 System.out.println("Button is pressed");
                 destinationFloor = request.getId(); // get destination floor from the request
                 System.out.println("Received request for floor: " + destinationFloor);
             } catch(Exception e)
             {
                 System.out.println("Error receiving request.");
-                System.exit(1);
-            }
-
+                System.exit(1);}
         }
-
-
-        sendAcknowledgment();
+        sendAcknowledgment(request);
         destinationFloor = null; // Reset destination for the next request
         notifyAll();
     }
-    private void sendAcknowledgment() {
-
-        Request acknowledgment = new Request(new Date(), currentFloor, false, 0);
-        writeBuffer.put(acknowledgment); // Put the acknowledgment into the writeBuffer for the Scheduler to read.
-        System.out.println("Acknowledgment sent for reaching floor: " + currentFloor);}
-
+    private void sendAcknowledgment(Request processedRequest) {
+        writeBuffer.put(processedRequest);
+        System.out.println("Processed request sent back");
+    }
 
 }
