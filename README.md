@@ -9,3 +9,6 @@ Raaghavan Pushpanathan 101117063 Responsible for Floor class
 Alan Tang 101182160 Responsible for starting the program and parsing files in Floor class
 
 Antonio Cinotti Ballarte 101181965 Responsible for UML class and sequence diagrams
+
+Program can be run by running SystemStart.java with a path to a text file for input.
+Example "TestInput.txt" included in src folder
