@@ -18,5 +18,6 @@ public class RequestsBuffer {
     }
     public synchronized void put(Request request) {
         requests.add(request);
+        notifyAll();
     }
 }

@@ -6,13 +6,12 @@ import java.util.ArrayList;
 public class SystemStart {
     public static void main(String[] args)
     {
-        // TODO: create all the threads
-        File file = new File(args[0]);
         ArrayList<String> inputs = new ArrayList<String>();
 
         // setup request information before running the threads
         try
         {
+            File file = new File(args[0]);
             Scanner sc = new Scanner(file);
 
             while (sc.hasNextLine())
@@ -26,7 +25,21 @@ public class SystemStart {
             System.exit(1);
         }
         String[] arrInput = inputs.toArray(new String[0]);
-        Thread floor = new Thread(new Floor (arrInput), "floor");
-        floor.start();
+        RequestsBuffer floorIn = new RequestsBuffer();
+        RequestsBuffer floorOut = new RequestsBuffer();
+        RequestsBuffer eleIn = new RequestsBuffer();
+        RequestsBuffer eleOut = new RequestsBuffer();
+
+        Floor floor = new Floor (floorIn, floorOut);
+        floor.setInputs(arrInput);
+        Scheduler scheduler = new Scheduler(floorIn, floorOut, eleIn, eleOut);
+        ElevatorSystem elevator = new ElevatorSystem(eleIn, eleOut);
+
+        Thread ft = new Thread(floor, "floor");
+        Thread et = new Thread(elevator, "elevator");
+        Thread st = new Thread(scheduler, "scheduler");
+        ft.start();
+        et.start();
+        st.start();
     }
 }

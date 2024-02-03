@@ -4,10 +4,10 @@ import java.util.Date;
 
 public class Floor implements Runnable{
     private String[] inputs;
-    private RequestBuffer readBuffer;
-    private RequestBuffer writeBuffer;
+    private RequestsBuffer readBuffer;
+    private RequestsBuffer writeBuffer;
   
-    public Floor(RequestBuffer readBuffer, RequestBuffer writeBuffer)
+    public Floor(RequestsBuffer readBuffer, RequestsBuffer writeBuffer)
     {
         this.readBuffer = readBuffer;
         this.writeBuffer = writeBuffer;
@@ -28,12 +28,11 @@ public class Floor implements Runnable{
         {
             Date time = new Date(Integer.parseInt(data[0]));
             int id = Integer.parseInt(data[1]);
-            int button = Integer.parseInt(data[2]);
-            int requestedFloor = Integer.parseInt(data[3]);
+            boolean isFloor = Integer.parseInt(data[2]) == 1; // 0 if elevator, 1 if floor. Bounds checking in later iteration
+            int button = Integer.parseInt(data[3]); // when isFloor, 0 is down, 1 is up
 
             // create and return a request using the parsed values
-            // TODO: figure out request format, currently using placeholder
-            return new Request(time, id, button, requestedFloor);
+            return new Request(time, id, isFloor, button);
         }
         catch(Exception e)
         {
@@ -58,9 +57,11 @@ public class Floor implements Runnable{
             for (String input : inputs) {
                 //Convert input to Request
                 Request request = StrToReq(input);
-                //Add request to RequestBuffer
+                //Add request to RequestsBuffer
                 writeBuffer.put(request);
             }
+            // enter blank request to signal end
+            writeBuffer.put(new Request(new Date(0), 0, false, 0));
         } else {
             System.out.println("No inputs received");
         }
