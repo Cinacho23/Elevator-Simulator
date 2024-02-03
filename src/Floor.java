@@ -1,9 +1,12 @@
+
 import java.util.Arrays;
 import java.util.Date;
 
 public class Floor implements Runnable{
+  
     private String[] inputs;
     private RequestBuffer requestBuffer;
+  
     public Floor(String[] in, RequestBuffer requestBuffer)
     {
         this.inputs = in;
@@ -20,12 +23,12 @@ public class Floor implements Runnable{
         {
             Date time = new Date(Integer.parseInt(data[0]));
             int id = Integer.parseInt(data[1]);
-            int button = Integer.parseInt(data[2]);
-            int requestedFloor = Integer.parseInt(data[3]);
+            boolean isFloor = Integer.parseInt(data[2]) == 1; // input as 1 for floor, 0 or anything else for elevator SUBJECT TO CHANGE
+            int button = Integer.parseInt(data[3]); // if we have a floor, 0 = down, 1 = up
 
             // create and return a request using the parsed values
-            // TODO: figure out request format, currently using placeholder
-            return new Request(time, id, button, requestedFloor);
+            return new Request(time, id, isFloor, button);
+
         }
         catch(Exception e)
         {
@@ -37,6 +40,7 @@ public class Floor implements Runnable{
         System.out.println("Strange input found");
         return null;
     }
+
     @Override
     public void run()
     {

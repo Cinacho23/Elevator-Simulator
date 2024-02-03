@@ -1,30 +1,24 @@
 import java.util.Date;
 
 public class Request {
-    private Date time; // the time the
-    private int currentFloor; // the floor the user is on
-    private boolean up; // true if the user wants to go up, false if down
-    private int requestedFloor; // the floor the user wants to go to, 0 if hasn't reached elevator car yet
+    private Date time;
+    private int id;
+    private boolean isFloor; // input as 1 for floor, 0 or anything else for elevator SUBJECT TO CHANGE
+    private int button; // if we have a floor, 0 = down, 1 = up
 
-    public Request(Date time, int currentFloor, boolean up, int requestedFloor){
+    public Request(Date time, int id, boolean isFloor, int button){
         this.time = time;
-        this.currentFloor = currentFloor;
-        this.up = up;
-        this.requestedFloor = requestedFloor;
+        this.id = id;
+        this.isFloor = isFloor;
+        this.button = button;
+
     }
     public Date getTime() {
         return time;
     }
+    public int getId() { return id; }
 
-    public int getCurrentFloor() {
-        return currentFloor;
-    }
+    public boolean isFloor() { return isFloor; }
 
-    public boolean isUp() {
-        return up;
-    }
-
-    public int getRequestedFloor() {
-        return requestedFloor;
-    }
+    public int getButton() { return button; }
 }
