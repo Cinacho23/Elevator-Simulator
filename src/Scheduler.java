@@ -6,7 +6,7 @@ class Scheduler implements Runnable {
     private final RequestsBuffer elevatorRead;
     private final RequestsBuffer elevatorWrite;
 
-    public Scheduler(RequestsBuffer floorRead, RequestsBuffer floorWrite, RequestsBuffer elevatorRead, RequestsBuffer elevatorWrite){
+    public Scheduler(RequestsBuffer floorWrite, RequestsBuffer floorRead, RequestsBuffer elevatorRead, RequestsBuffer elevatorWrite){
         this.floorRead = floorRead;
         this.floorWrite = floorWrite;
         this.elevatorRead = elevatorRead;
@@ -16,7 +16,8 @@ class Scheduler implements Runnable {
     public void run(){
         while(true){
             Request floorInputRequest = floorRead.get();
-            if (floorInputRequest.getTime().equals(new Date())){ // just some indication from the floor that the end of the text file has been reached, not exactly sure what that's gonna look like yet
+            if (floorInputRequest.getTime().equals(new Date(0))){ // just some indication from the floor that the end of the text file has been reached, not exactly sure what that's gonna look like yet
+                System.out.println("end detected");
                 break;
             }
             elevatorRead.put(floorInputRequest);

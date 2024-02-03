@@ -29,7 +29,15 @@ public class ElevatorSystem implements Runnable {
             try {
                 request = readBuffer.get();
                 System.out.println("Button is pressed");
-                destinationFloor = request.getId(); // get destination floor from the request
+                boolean isFloor = request.isFloor();
+                if (!isFloor)
+                {
+                    destinationFloor = request.getButton(); // get destination floor from the request
+                }
+                else
+                {
+                    destinationFloor = request.getId(); // move to floor requesting an elevator
+                }
                 System.out.println("Received request for floor: " + destinationFloor);
             } catch(Exception e)
             {

@@ -9,8 +9,8 @@ public class Request {
     public Request(Date time, int id, boolean isFloor, int button){
         this.time = time;
         this.id = id;
-        this.isFloor = isFloor;
-        this.button = button;
+        this.isFloor = isFloor; // 0 if elevator, 1 if floor. Bounds checking in later iteration
+        this.button = button; // when isFloor, 0 is down, 1 is up
 
     }
     public Date getTime() {
@@ -21,4 +21,9 @@ public class Request {
     public boolean isFloor() { return isFloor; }
 
     public int getButton() { return button; }
+
+    public String toString()
+    {
+        return String.format("Date: %s, id: %s, isFloor: %s, button: %s", time, id, isFloor, button);
+    }
 }
