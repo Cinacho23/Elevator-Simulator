@@ -1,4 +1,10 @@
+import java.util.Date;
+import java.util.concurrent.ThreadLocalRandom;
+
 public class ElevatorSystem implements Runnable {
+    private static final long ELEVATOR_AVG_LOAD_CLOSE_TIME = 10900; // Base time in milliseconds (10.9 seconds)
+    private static final long LOAD_VARIANCE = 353; // +/- 0.353
+    private long loadCloseTime; // the avg load/close time +/- the variance
     private final RequestsBuffer readBuffer;
     private final RequestsBuffer writeBuffer;
     private int currentFloor;
@@ -21,7 +27,7 @@ public class ElevatorSystem implements Runnable {
         Request request = null;
         while (destinationFloor == null) {
             try {
-                request = readBuffer.get(); 
+                request = readBuffer.get();
                 System.out.println("Button is pressed");
                 destinationFloor = request.getId(); // get destination floor from the request
                 System.out.println("Received request for floor: " + destinationFloor);
@@ -30,12 +36,29 @@ public class ElevatorSystem implements Runnable {
                 System.out.println("Error receiving request.");
                 System.exit(1);}
         }
-        sendAcknowledgment(request);
+
+        long loadCloseVariance = ThreadLocalRandom.current().nextLong(-LOAD_VARIANCE, LOAD_VARIANCE + 1);
+        loadCloseTime = ELEVATOR_AVG_LOAD_CLOSE_TIME + loadCloseVariance;
+        try {
+            System.out.println("Waiting for doors to load and close");
+            Thread.sleep(loadCloseTime);
+        } catch (Exception e) {
+            System.out.println("Elevator loading was interrupted.");
+            e.printStackTrace();
+        }
+
+        if (request != null) {
+            sendAcknowledgment(request);
+        }
         destinationFloor = null; // Reset destination for the next request
         notifyAll();
     }
     private void sendAcknowledgment(Request processedRequest) {
-        writeBuffer.put(processedRequest);
+        long receivedTime = processedRequest.getTime().getTime();
+        long incrementedTime = receivedTime + loadCloseTime;
+        Date newTime = new Date(incrementedTime);
+        Request acknowledgment = new Request(newTime, processedRequest.getId(), processedRequest.isFloor(), processedRequest.getButton());
+        writeBuffer.put(acknowledgment);
         System.out.println("Processed request sent back");
     }
 
