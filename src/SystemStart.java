@@ -33,7 +33,7 @@ public class SystemStart {
         Floor floor = new Floor (floorIn, floorOut);
         floor.setInputs(arrInput);
         Scheduler scheduler = new Scheduler(floorIn, floorOut, eleIn, eleOut);
-        ElevatorSystem elevator = new ElevatorSystem(eleIn, eleOut);
+        Elevator elevator = new Elevator(eleIn, eleOut);
 
         Thread ft = new Thread(floor, "floor");
         Thread et = new Thread(elevator, "elevator");

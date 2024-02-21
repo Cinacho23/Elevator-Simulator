@@ -1,7 +1,7 @@
 import java.util.Date;
 import java.util.concurrent.ThreadLocalRandom;
 
-public class ElevatorSystem implements Runnable {
+public class Elevator implements Runnable {
     private static final long ELEVATOR_AVG_LOAD_CLOSE_TIME = 10900; // Base time in milliseconds (10.9 seconds)
     private static final long LOAD_VARIANCE = 353; // +/- 0.353
     private long loadCloseTime; // the avg load/close time +/- the variance
@@ -11,7 +11,7 @@ public class ElevatorSystem implements Runnable {
     private Integer destinationFloor = null;
     private boolean running;
 
-    public ElevatorSystem(RequestsBuffer read, RequestsBuffer write) {
+    public Elevator(RequestsBuffer read, RequestsBuffer write) {
         this.readBuffer = read;
         this.writeBuffer = write;
         this.currentFloor = 1; // Assuming 1 is main floor
