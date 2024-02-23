@@ -58,7 +58,7 @@ public class Floor implements Runnable{
                 //Convert input to Request
                 Request request = StrToReq(input);
                 //Add request to RequestsBuffer
-                writeBuffer.put(request);
+                writeBuffer.put(request); // places requests into floorOut Buffer for scheduler to receive
             }
             // enter blank request to signal end
             writeBuffer.put(new Request(new Date(0), 0, false, 0));
@@ -67,7 +67,7 @@ public class Floor implements Runnable{
         }
         //Continuously check for input that is sent from Scheduler
         while(true) {
-            //Retrieve request from Scheduler
+            //Retrieve request from Scheduler from floorIn buffer
             Request response = readBuffer.get();
             //Only testing for communication between threads
             //Show that the program can pass the data back and forth

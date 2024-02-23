@@ -11,7 +11,7 @@ public class SystemStart {
         // setup request information before running the threads
         try
         {
-            File file = new File(args[0]);
+            File file = new File("src/TestInput.txt");
             Scanner sc = new Scanner(file);
 
             while (sc.hasNextLine())
@@ -29,11 +29,13 @@ public class SystemStart {
         RequestsBuffer floorOut = new RequestsBuffer();
         RequestsBuffer eleIn = new RequestsBuffer();
         RequestsBuffer eleOut = new RequestsBuffer();
+        NotificationBuffer notificationIn = new NotificationBuffer();
+        NotificationBuffer notificationOut = new NotificationBuffer();
 
         Floor floor = new Floor (floorIn, floorOut);
         floor.setInputs(arrInput);
-        Scheduler scheduler = new Scheduler(floorIn, floorOut, eleIn, eleOut);
-        Elevator elevator = new Elevator(eleIn, eleOut);
+        Scheduler scheduler = new Scheduler(floorIn, floorOut, eleIn, eleOut, notificationIn, notificationOut);
+        Elevator elevator = new Elevator(eleIn, eleOut, notificationIn, notificationOut, 1);
 
         Thread ft = new Thread(floor, "floor");
         Thread et = new Thread(elevator, "elevator");
