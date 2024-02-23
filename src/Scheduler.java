@@ -1,4 +1,3 @@
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.Objects;
 
@@ -53,11 +52,11 @@ class Scheduler implements Runnable {
             if(Objects.equals(notification.getState(), "IDLE")) {
                 boolean reachedDestination = false;
                 int destinationFloor;
-                if (!floorInputRequest.isFloor()) {
-                    destinationFloor = floorInputRequest.getButton();
+                if (!floorInputRequest.isFloorButton()) {
+                    destinationFloor = floorInputRequest.getCarButton();
                 }
                 else {
-                    destinationFloor = floorInputRequest.getId();
+                    destinationFloor = floorInputRequest.getFloor();
                 }
                 while(!reachedDestination) {
                     if (notification.getCurrFloor() > destinationFloor) {

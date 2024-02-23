@@ -2,28 +2,35 @@ import java.util.Date;
 
 public class Request {
     private Date time;
-    private int id;
-    private boolean isFloor; // input as 1 for floor, 0 or anything else for elevator SUBJECT TO CHANGE
-    private int button; // if we have a floor, 0 = down, 1 = up
+    private int floor;
+    private boolean floorButton; // false to go down, true to go up
+    private int carButton; // destination floor
 
-    public Request(Date time, int id, boolean isFloor, int button){
+    public Request(Date time, int floor, boolean floorButton, int carButton){
         this.time = time;
-        this.id = id;
-        this.isFloor = isFloor; // 0 if elevator, 1 if floor. Bounds checking in later iteration
-        this.button = button; // when isFloor, 0 is down, 1 is up
-
+        this.floor = floor;
+        this.floorButton = floorButton;
+        this.carButton = carButton;
     }
     public Date getTime() {
         return time;
     }
-    public int getId() { return id; }
+    public int getFloor() { return floor; }
 
-    public boolean isFloor() { return isFloor; }
+    public boolean isFloorButton() { return floorButton; }
 
-    public int getButton() { return button; }
+    public int getCarButton() { return carButton; }
 
+    @Override
     public String toString()
     {
-        return String.format("Date: %s, id: %s, isFloor: %s, button: %s", time, id, isFloor, button);
+        String direction;
+        if(floorButton){
+            direction = "Up";
+        }
+        else{
+            direction = "Down";
+        }
+        return String.format("Date: %s, Floor: %s, Floor Button: %s, Car Button: %s", time, floor, direction, carButton);
     }
 }

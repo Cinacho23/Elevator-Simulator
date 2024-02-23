@@ -112,7 +112,7 @@ public class Elevator implements Runnable {
         long receivedTime = processedRequest.getTime().getTime();
         long incrementedTime = receivedTime + loadCloseTime;
         Date newTime = new Date(incrementedTime);
-        Request acknowledgment = new Request(newTime, processedRequest.getId(), processedRequest.isFloor(), processedRequest.getButton());
+        Request acknowledgment = new Request(newTime, processedRequest.getFloor(), processedRequest.isFloorButton(), processedRequest.getCarButton());
         writeBuffer.put(acknowledgment); // places new acknowledgement request into eleOut buffer
         System.out.println("Processed request sent back");
 
