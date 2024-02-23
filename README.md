@@ -1,5 +1,13 @@
 # SYSC3303_A3-5
 
+<ins>Iteration 2</ins>
+
+Anand Balaram 101217776 Responsible for Elevator state machine diagram
+
+Program can be run by running SystemStart.java
+
+<ins>Iteration 1</ins>
+
 Anand Balaram 101217776 Responsible for Scheduler class
 
 Aziz Hamad 101232108 Responsible for Elevator class
