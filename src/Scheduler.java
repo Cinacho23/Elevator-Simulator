@@ -33,11 +33,6 @@ class Scheduler implements Runnable {
             setCurrentState(SchedulerState.PROCESSING_REQUEST);
             System.out.println("Scheduler Status: " + currentState.toString());
 
-            if (floorInputRequest.getTime().equals(new Date(0))){ // just some indication from the floor that the end of the text file has been reached, not exactly sure what that's gonna look like yet
-                System.out.println("end detected");
-                break;
-            }
-
             elevatorRead.put(floorInputRequest); // sends floor request to elevatorIn buffer for processing
             setCurrentState(SchedulerState.IDLE);
             System.out.println("Scheduler Status: " + currentState.toString());

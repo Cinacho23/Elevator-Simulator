@@ -72,7 +72,12 @@ public class Floor implements Runnable{
             //Only testing for communication between threads
             //Show that the program can pass the data back and forth
             if(response != null){
-                System.out.println("Scheduler Request: " + response);
+                if (response.getFloor() == 0){
+                    System.out.println("End reached");
+                }
+                else {
+                    System.out.println("Scheduler Request: " + response);
+                }
             }
 
             try {
