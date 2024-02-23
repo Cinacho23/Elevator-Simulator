@@ -47,12 +47,15 @@ class Scheduler implements Runnable {
             if(Objects.equals(notification.getState(), "IDLE")) {
                 boolean reachedDestination = false;
                 int destinationFloor;
+                destinationFloor = floorInputRequest.getCarButton();
+                /*
                 if (!floorInputRequest.isFloorButton()) {
                     destinationFloor = floorInputRequest.getCarButton();
                 }
                 else {
                     destinationFloor = floorInputRequest.getFloor();
                 }
+                */
                 while(!reachedDestination) {
                     if (notification.getCurrFloor() > destinationFloor) {
                         command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "DOWN", notification.getCurrFloor());
