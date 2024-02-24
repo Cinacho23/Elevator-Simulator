@@ -2,7 +2,7 @@
 
 <ins>Iteration 2</ins>
 
-Anand Balaram 101217776 Responsible for Elevator state machine diagram
+Anand Balaram 101217776 Responsible for Elevator state machine diagram and fixing Requests class
 
 Alan Tang 101182160 Responsible for Scheduler state machine diagram
 
