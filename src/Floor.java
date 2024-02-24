@@ -1,32 +1,51 @@
 
 import java.util.Arrays;
-import java.util.Date;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
+/**
+ * The Floor class  is responsible for processing input requests and communicating with the RequestsBuffer for both reading and writing
+ * operations. This class implements the Runnable interface, allowing it to be executed in a
+ * separate thread.
+ */
 public class Floor implements Runnable{
     private String[] inputs;
     private RequestsBuffer readBuffer;
     private RequestsBuffer writeBuffer;
-  
+
+    /**
+     * Constructs a Floor instance with specified read and write buffers.
+     * @param readBuffer The buffer from which this floor reads requests.
+     * @param writeBuffer The buffer to which this floor writes requests.
+     */
     public Floor(RequestsBuffer readBuffer, RequestsBuffer writeBuffer)
     {
         this.readBuffer = readBuffer;
         this.writeBuffer = writeBuffer;
     }
 
-    //Set inputs
+    /**
+     * Sets the inputs for the Floor instance.
+     * @param inputs An array of strings representing the inputs.
+     */
     public void setInputs(String[] inputs){
         this.inputs = inputs;
     }
 
-    // This function converts a string input into a new Request object
+    /**
+     * Converts a string input into a new Request object.
+     * @param in The string input to be converted.
+     * @return A new Request object based on the input string.
+     */
     private Request StrToReq(String in)
     {
         // turn the string into separate values
         String[] data = in.split(" ");
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.S");
 
         try
         {
-            Date time = new Date(Integer.parseInt(data[0]));
+            LocalTime time = LocalTime.parse(data[0], timeFormatter);
             int id = Integer.parseInt(data[1]);
             boolean isFloor = Integer.parseInt(data[2]) == 1; // 0 if elevator, 1 if floor. Bounds checking in later iteration
             int button = Integer.parseInt(data[3]); // when isFloor, 0 is down, 1 is up
@@ -44,6 +63,9 @@ public class Floor implements Runnable{
         System.out.println("Strange input found");
         return null;
     }
+    /**
+     * The run method executed by the thread, processing inputs and interacting with buffers.
+     */
     @Override
     public void run()
     {
@@ -61,7 +83,7 @@ public class Floor implements Runnable{
                 writeBuffer.put(request); // places requests into floorOut Buffer for scheduler to receive
             }
             // enter blank request to signal end
-            writeBuffer.put(new Request(new Date(0), 0, false, 0));
+            writeBuffer.put(new Request(LocalTime.MIN, 0, false, 0));
         } else {
             System.out.println("No inputs received");
         }
