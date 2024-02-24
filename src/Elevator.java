@@ -1,8 +1,15 @@
-import java.util.Date;
+import java.time.LocalTime;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Represents an elevator in a simulated elevator system. This class is responsible for managing the elevator's state,
+ * processing requests from the scheduler, moving between floors, and notifying the scheduler of its status.
+ */
 public class Elevator implements Runnable {
+    /**
+     * Enum representing the states of the elevator.
+     */
     private enum ElevatorState{
         IDLE,
         DOORS_OPEN,
@@ -24,6 +31,15 @@ public class Elevator implements Runnable {
     private int elevatorId;
     private String direction;
 
+    /**
+     * Constructs an Elevator object with specified buffers for communication and identifies elevatorID.
+     *
+     * @param read    The buffer to read requests from.
+     * @param write   The buffer to write acknowledgments to.
+     * @param notifyRead    The buffer to read notifications from the scheduler.
+     * @param notifyWrite   The buffer to write notifications to the scheduler.
+     * @param elevatorId    The unique identifier for this elevator.
+     */
     public Elevator(RequestsBuffer read, RequestsBuffer write, NotificationBuffer notifyRead, NotificationBuffer notifyWrite, int elevatorId) {
         this.readBuffer = read;
         this.writeBuffer = write;
@@ -35,21 +51,29 @@ public class Elevator implements Runnable {
         this.running = true;
         this.direction = null;
     }
+    /**
+     * The main run loop for the elevator thread. Continuously processes incoming requests while the elevator is running.
+     */
     @Override
     public void run() {
         while (running) {
             processRequests();
         }
     }
+    /**
+     * Processes request from the scheduler, moving the elevator as necessary and updating the scheduler with
+     * the elevator's status.
+     */
     private synchronized void processRequests() {
         Request request = null;
         try {
-            request = readBuffer.get(); // receives scheduler request from elevatorIn
+            request = readBuffer.get();
             System.out.println("Button is pressed");
 
+            // Notify the scheduler of the current state.
             Notification notification = new Notification(request.getTime(), elevatorId, currentState.toString(), null, currentFloor); // notifies Scheduler of elevator state
             notifyWrite.put(notification);
-            System.out.println("Elevator " + elevatorId + " Update: " + notification);
+            System.out.println("Elevator sending notification to scheduler for floor update. Elevator: " + elevatorId + " Notification: " + notification);
 
             notification = notifyRead.get();
             updateCurrentState(notification);
@@ -108,16 +132,25 @@ public class Elevator implements Runnable {
         }
         notifyAll();
     }
+    /**
+     * Sends an acknowledgment back to the scheduler indicating that the request has been processed.
+     *
+     * @param processedRequest The request that has been processed.
+     */
     private void sendAcknowledgment(Request processedRequest) {
-        long receivedTime = processedRequest.getTime().getTime();
-        long incrementedTime = receivedTime + loadCloseTime;
-        Date newTime = new Date(incrementedTime);
-        Request acknowledgment = new Request(newTime, processedRequest.getFloor(), processedRequest.isFloorButton(), processedRequest.getCarButton());
+        LocalTime receivedTime = processedRequest.getTime();
+        long loadCloseTimeInSeconds = loadCloseTime / 1000;
+        LocalTime incrementedTime = receivedTime.plusSeconds(loadCloseTimeInSeconds);
+        Request acknowledgment = new Request(incrementedTime, processedRequest.getFloor(), processedRequest.isFloorButton(), processedRequest.getCarButton());
         writeBuffer.put(acknowledgment); // places new acknowledgement request into eleOut buffer
-        System.out.println("Processed request sent back");
+        System.out.println("Elevator " + elevatorId + ": Processed request sent back to scheduler, acknowledgment complete.");
 
     }
-
+    /**
+     * Updates the current state of the elevator based on a notification from the scheduler.
+     *
+     * @param notification The notification containing the new state.
+     */
     private void updateCurrentState(Notification notification){
         switch(notification.getState()){
             case "MOVING":
