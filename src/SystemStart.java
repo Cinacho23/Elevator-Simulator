@@ -3,7 +3,14 @@ import java.util.Scanner;
 import java.util.ArrayList;
 
 
+/**
+ * The entry point of the elevator system. This class initializes the system, sets up the communication
+ * buffers, reads input from a file, and starts the threads for the floor, scheduler, and elevator.
+ */
 public class SystemStart {
+    /**
+     * The main method that drives the setup and execution of the elevator simulation.
+     */
     public static void main(String[] args)
     {
         ArrayList<String> inputs = new ArrayList<String>();
