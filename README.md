@@ -4,6 +4,8 @@
 
 Anand Balaram 101217776 Responsible for Elevator state machine diagram
 
+Alan Tang 101182160 Responsible for Scheduler state machine diagram
+
 Program can be run by running SystemStart.java
 
 <ins>Iteration 1</ins>
