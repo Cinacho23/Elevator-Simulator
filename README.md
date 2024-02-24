@@ -10,6 +10,8 @@ Antonio Cinotti Ballarte 101181965 Responsible for Notification system, Implemen
 
 Aziz Hamad 101232108 Responsible for some of the schedular states, added JavaDocs for the whole program, fixed the time mistake we had to meet the required format.
 
+Raaghavan Pushpanathan 101117063 Responsible for JUnit Testing
+
 Program can be run by running SystemStart.java
 
 <ins>Iteration 1</ins>
