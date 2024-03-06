@@ -29,7 +29,7 @@ public class Scheduler implements Runnable {
     // Store sockets of floors/elevators in hashmap with key being the thread number
     private HashMap<Integer, Integer> floorSockets;
     private HashMap<Integer, Integer> elevatorSockets;
-    public final static int RECEIVE_PORT = 10;
+    public final static int RECEIVE_PORT = 1050;
     private DatagramSocket receiveSocket;
 
     /**

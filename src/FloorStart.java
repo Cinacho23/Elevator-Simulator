@@ -26,12 +26,12 @@ public class FloorStart{
 
 
         // Dynamically create floors. Send null packet once finished
-        int n = 4; // TODO: get from args
+        int n = 5; // TODO: get from args
         Floor[] floors = new Floor[n];
         for (int i = 0; i < n; i++)
         {
-            floors[i] = new Floor();
-            Thread floorThread = new Thread(floors[i], "Floor " + (i+1));
+            floors[i] = new Floor(i);
+            Thread floorThread = new Thread(floors[i], "Floor " + i);
             floorThread.start();
             System.out.println("Floor " + i + " created");
 
@@ -43,7 +43,16 @@ public class FloorStart{
         System.out.println("Sending null packet");
         floors[0].sendNullPacket(); // signal end of floor creation
 
-        // TODO: add inputs to floors
+        // each floor receives their respective input
+        for(Floor f: floors) {
+            for (String i : inputs) {
+                String floor = i.substring(11, 12);
+                if(Integer.parseInt(floor) == f.getFloorNum()){
+                    f.addInput(i);
+                    System.out.println("Floor: " + f.getFloorNum() + " received input: " + i);
+                }
+            }
+        }
 
     }
 

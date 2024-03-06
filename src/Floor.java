@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -10,14 +11,17 @@ import java.net.*;
  * separate thread.
  */
 public class Floor implements Runnable{
-    private String[] inputs;
+    private ArrayList<String> inputs;
+    private int floorNum;
     DatagramSocket socket; // will send/receive to scheduler
 
     /**
      * Constructs a Floor instance
      */
-    public Floor()
+    public Floor(int floorNum)
     {
+        inputs = new ArrayList<>();
+        this.floorNum = floorNum;
         try
         {
             // create a socket directly connected to the scheduler's receive port
@@ -49,10 +53,10 @@ public class Floor implements Runnable{
 
     /**
      * Sets the inputs for the Floor instance.
-     * @param inputs An array of strings representing the inputs.
+     * @param input An array of strings representing the inputs.
      */
-    public void setInputs(String[] inputs){
-        this.inputs = inputs;
+    public void addInput(String input){
+        this.inputs.add(input);
     }
 
     /**
@@ -86,6 +90,11 @@ public class Floor implements Runnable{
         System.out.println("Strange input found");
         return null;
     }
+
+    public int getFloorNum(){
+        return this.floorNum;
+    }
+
     /*
      * The run method executed by the thread, processing inputs and interacting with buffers.
      */
@@ -122,9 +131,9 @@ public class Floor implements Runnable{
         //Check if inputs are not null
         if(inputs != null) {
             //Output number of inputs
-            System.out.println(inputs.length);
+            System.out.println(inputs.size());
             //Output inputs in readable format
-            System.out.println("Received inputs: " + Arrays.toString(inputs));
+            System.out.println("Received inputs: " + inputs.toString());
             //Parse through inputs
             for (String input : inputs) {
                 //Convert input to Request
