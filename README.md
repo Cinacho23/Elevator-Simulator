@@ -6,8 +6,10 @@ Alan Tang 101182160 Responsible for implementing UDP to start programs separatel
 
 
 To run the program:
-Run Scheduler
-Run FloorStart and ElevatorStart
+
+First run Scheduler
+
+Then run FloorStart and ElevatorStart
 
 <ins>Iteration 2</ins>
 
