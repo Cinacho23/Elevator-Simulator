@@ -1,7 +1,10 @@
+package src;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.net.*;
 
 /**
  * The Floor class  is responsible for processing input requests and communicating with the RequestsBuffer for both reading and writing
@@ -10,19 +13,41 @@ import java.time.format.DateTimeFormatter;
  */
 public class Floor implements Runnable{
     private String[] inputs;
-    private RequestsBuffer readBuffer;
-    private RequestsBuffer writeBuffer;
+    DatagramSocket socket; // will send/receive to scheduler
 
     /**
-     * Constructs a Floor instance with specified read and write buffers.
-     * @param readBuffer The buffer from which this floor reads requests.
-     * @param writeBuffer The buffer to which this floor writes requests.
+     * Constructs a Floor instance
      */
-    public Floor(RequestsBuffer readBuffer, RequestsBuffer writeBuffer)
+    public Floor()
     {
-        this.readBuffer = readBuffer;
-        this.writeBuffer = writeBuffer;
+        try
+        {
+            // create a socket directly connected to the scheduler's receive port
+            socket = new DatagramSocket();
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.exit(1);
+        }
     }
+
+    // send a null packet to the scheduler
+    // used to indicate all floors have been connected
+    public void sendNullPacket()
+    {
+        try
+        {
+            DatagramPacket emptyPacket = new DatagramPacket(new byte[0],0, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
+            socket.send(emptyPacket);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.out.println("Error sending null packet");
+        }
+    }
+
 
     /**
      * Sets the inputs for the Floor instance.
@@ -63,12 +88,39 @@ public class Floor implements Runnable{
         System.out.println("Strange input found");
         return null;
     }
-    /**
+    /*
      * The run method executed by the thread, processing inputs and interacting with buffers.
      */
     @Override
     public void run()
     {
+        // On launch, attempt to establish a connection with the scheduler
+        try
+        {
+            String name = Thread.currentThread().getName();// + (char)0; // need to add null char to message
+            byte[] nameBytes = name.getBytes();
+
+            System.out.println("Thread name: " + new String(nameBytes) + " connecting to scheduler");
+            DatagramPacket connectPacket = new DatagramPacket(nameBytes, nameBytes.length, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
+
+            socket.send(connectPacket);
+
+            // block until response is received
+            DatagramPacket confirmationPacket = new DatagramPacket(new byte[100], 100);
+            socket.receive(confirmationPacket);
+
+            System.out.println(name + ": Confirmation packet received, connection established\n");
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.out.println("Initial connection failed to establish in thread " + Thread.currentThread().getName());
+            System.exit(1);
+        }
+
+
+        // TODO: UPDATE TO GET INPUT FOR EACH FLOOR
+
         //Check if inputs are not null
         if(inputs != null) {
             //Output number of inputs
@@ -80,16 +132,19 @@ public class Floor implements Runnable{
                 //Convert input to Request
                 Request request = StrToReq(input);
                 //Add request to RequestsBuffer
-                writeBuffer.put(request); // places requests into floorOut Buffer for scheduler to receive
+//                writeBuffer.put(request); // places requests into floorOut Buffer for scheduler to receive
             }
             // enter blank request to signal end
-            writeBuffer.put(new Request(LocalTime.MIN, 0, false, 0));
+//            writeBuffer.put(new Request(LocalTime.MIN, 0, false, 0));
         } else {
             System.out.println("No inputs received");
         }
+
+
         //Continuously check for input that is sent from Scheduler
         while(true) {
             //Retrieve request from Scheduler from floorIn buffer
+            /*
             Request response = readBuffer.get();
             //Only testing for communication between threads
             //Show that the program can pass the data back and forth
@@ -101,7 +156,7 @@ public class Floor implements Runnable{
                     System.out.println("Scheduler Request: " + response);
                 }
             }
-
+*/
             try {
                 //delay between iterations
                 Thread.sleep(1000);

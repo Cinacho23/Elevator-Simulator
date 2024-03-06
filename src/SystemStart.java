@@ -13,24 +13,7 @@ public class SystemStart {
      */
     public static void main(String[] args)
     {
-        ArrayList<String> inputs = new ArrayList<String>();
 
-        // setup request information before running the threads
-        try
-        {
-            File file = new File("src/TestInput.txt");
-            Scanner sc = new Scanner(file);
-
-            while (sc.hasNextLine())
-            {
-                inputs.add(sc.nextLine());
-            }
-        }
-        catch(Exception e)
-        {
-            System.out.println("File not found");
-            System.exit(1);
-        }
         String[] arrInput = inputs.toArray(new String[0]);
         RequestsBuffer floorIn = new RequestsBuffer();
         RequestsBuffer floorOut = new RequestsBuffer();

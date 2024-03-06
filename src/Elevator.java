@@ -1,3 +1,8 @@
+package src;
+
+import java.io.IOException;
+import java.net.*;
+import java.net.InetAddress;
 import java.time.LocalTime;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
@@ -22,40 +27,99 @@ public class Elevator implements Runnable {
     private static final long TRAVEL_VARIANCE = 344; // +/- 0.344
     private long loadCloseTime; // the avg load/close time +/- the variance
     private long travelTime;
-    private final RequestsBuffer readBuffer;
-    private final RequestsBuffer writeBuffer;
-    private final NotificationBuffer notifyRead;
-    private final NotificationBuffer notifyWrite;
+//    private final RequestsBuffer readBuffer;
+//    private final RequestsBuffer writeBuffer;
+//    private final NotificationBuffer notifyRead;
+//    private final NotificationBuffer notifyWrite;
     private int currentFloor;
     private boolean running;
     private int elevatorId;
     private String direction;
+    DatagramSocket socket; // will send/receive to scheduler
+
 
     /**
      * Constructs an Elevator object with specified buffers for communication and identifies elevatorID.
      *
-     * @param read    The buffer to read requests from.
-     * @param write   The buffer to write acknowledgments to.
-     * @param notifyRead    The buffer to read notifications from the scheduler.
-     * @param notifyWrite   The buffer to write notifications to the scheduler.
+//     * @param read    The buffer to read requests from.
+//     * @param write   The buffer to write acknowledgments to.
+//     * @param notifyRead    The buffer to read notifications from the scheduler.
+//     * @param notifyWrite   The buffer to write notifications to the scheduler.
      * @param elevatorId    The unique identifier for this elevator.
      */
-    public Elevator(RequestsBuffer read, RequestsBuffer write, NotificationBuffer notifyRead, NotificationBuffer notifyWrite, int elevatorId) {
-        this.readBuffer = read;
-        this.writeBuffer = write;
-        this.notifyRead = notifyRead;
-        this.notifyWrite = notifyWrite;
+    public Elevator(/*RequestsBuffer read, RequestsBuffer write, NotificationBuffer notifyRead, NotificationBuffer notifyWrite, */ int elevatorId) {
+//        this.readBuffer = read;
+//        this.writeBuffer = write;
+//        this.notifyRead = notifyRead;
+//        this.notifyWrite = notifyWrite;
+        // buffers might be removed in the future
+
         this.elevatorId = elevatorId;
         this.currentFloor = 1; // Assuming 1 is main floor
         this.currentState = ElevatorState.IDLE;
         this.running = true;
         this.direction = null;
+
+        // socket creation
+        try
+        {
+            // create a socket directly connected to the scheduler's receive port
+            socket = new DatagramSocket();
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.exit(1);
+        }
     }
+
+    // send a null packet to the scheduler
+    // used to indicate all elevators have been connected
+    public void sendNullPacket()
+    {
+        try
+        {
+            DatagramPacket emptyPacket = new DatagramPacket(new byte[0],0, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
+            socket.send(emptyPacket);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.out.println("Error sending null packet");
+        }
+    }
+
     /**
      * The main run loop for the elevator thread. Continuously processes incoming requests while the elevator is running.
      */
     @Override
     public void run() {
+        // On launch, attempt to establish a connection with the scheduler
+        try
+        {
+            String name = Thread.currentThread().getName();// + (char)0; // need to add null char to message
+            byte[] nameBytes = name.getBytes();
+
+            System.out.println("Thread name: " + new String(nameBytes) + " connecting to scheduler");
+            DatagramPacket connectPacket = new DatagramPacket(nameBytes, nameBytes.length, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
+
+            socket.send(connectPacket);
+
+            // block until response is received
+            DatagramPacket confirmationPacket = new DatagramPacket(new byte[100], 100);
+            socket.receive(confirmationPacket);
+
+            System.out.println(name + ": Confirmation packet received, connection established\n");
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.out.println("Initial connection failed to establish in thread " + Thread.currentThread().getName());
+            System.exit(1);
+        }
+
+
+
         while (running) {
             processRequests();
         }
@@ -67,15 +131,15 @@ public class Elevator implements Runnable {
     private synchronized void processRequests() {
         Request request = null;
         try {
-            request = readBuffer.get();
+//            request = readBuffer.get();
             System.out.println("Button is pressed");
 
             // Notify the scheduler of the current state.
             Notification notification = new Notification(request.getTime(), elevatorId, currentState.toString(), null, currentFloor); // notifies Scheduler of elevator state
-            notifyWrite.put(notification);
+//            notifyWrite.put(notification);
             System.out.println("Elevator sending notification to scheduler for floor update. Elevator: " + elevatorId + " Notification: " + notification);
 
-            notification = notifyRead.get();
+//            notification = notifyRead.get();
             updateCurrentState(notification);
 
             Notification update;
@@ -99,20 +163,20 @@ public class Elevator implements Runnable {
                     System.out.println("Elevator travel was interrupted.");
                     e.printStackTrace();
                 }
-                notifyWrite.put(update);
+//                notifyWrite.put(update);
                 System.out.println("Elevator " + elevatorId + " Update: " + notification);
 
-                notification = notifyRead.get();
+//                notification = notifyRead.get();
                 updateCurrentState(notification);
             }
             // while loop ends if elevator reaches the desired floor
             update = new Notification(notification.getTime(), this.elevatorId, currentState.toString(), direction, currentFloor);
-            notifyWrite.put(update); // updates Scheduler with DOOR_OPEN status
+//            notifyWrite.put(update); // updates Scheduler with DOOR_OPEN status
             System.out.println("Elevator " + elevatorId + " Update: " + notification);
         }
         catch(Exception e) {
             System.out.println("Error receiving request.");
-            System.exit(1);
+//            System.exit(1);
         }
 
         long loadCloseVariance = ThreadLocalRandom.current().nextLong(-LOAD_VARIANCE, LOAD_VARIANCE + 1);
@@ -142,7 +206,7 @@ public class Elevator implements Runnable {
         long loadCloseTimeInSeconds = loadCloseTime / 1000;
         LocalTime incrementedTime = receivedTime.plusSeconds(loadCloseTimeInSeconds);
         Request acknowledgment = new Request(incrementedTime, processedRequest.getFloor(), processedRequest.isFloorButton(), processedRequest.getCarButton());
-        writeBuffer.put(acknowledgment); // places new acknowledgement request into eleOut buffer
+//        writeBuffer.put(acknowledgment); // places new acknowledgement request into eleOut buffer
         System.out.println("Elevator " + elevatorId + ": Processed request sent back to scheduler, acknowledgment complete.");
 
     }
