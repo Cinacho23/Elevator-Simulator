@@ -4,6 +4,11 @@
 
 Alan Tang 101182160 Responsible for implementing UDP to start programs separately and connect sockets with a changeable number of floors/elevators.
 
+
+To run the program:
+Run Scheduler
+Run FloorStart and ElevatorStart
+
 <ins>Iteration 2</ins>
 
 Anand Balaram 101217776 Responsible for Elevator state machine diagram and fixing Requests class
