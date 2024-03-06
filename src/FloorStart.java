@@ -31,28 +31,33 @@ public class FloorStart{
         for (int i = 0; i < n; i++)
         {
             floors[i] = new Floor(i);
+            // each floor receives their respective input
+            for (String input : inputs) {
+                String floor = input.substring(11, 12);
+                if (Integer.parseInt(floor) == floors[i].getFloorNum()) {
+                    floors[i].addInput(input);
+                    System.out.println("Floor: " + floors[i].getFloorNum() + " received input: " + input);
+                }
+            }
+
+
+        }
+
+        // floor threads need to be started AFTER input set, otherwise it won't read the input for some reason.
+        for(int i = 0; i < n; i++){
             Thread floorThread = new Thread(floors[i], "Floor " + i);
+
             floorThread.start();
             System.out.println("Floor " + i + " created");
-
             try{
                 Thread.sleep(1000); // pause for a second to allow the thread to connect
-            }catch (Exception e){}
+            } catch(Exception e){}
         }
+        // last thread should have special name to indicate it is the last floor to confirm
+        // then last floor will send a special packet to scheduler
 
         System.out.println("Sending null packet");
         floors[0].sendNullPacket(); // signal end of floor creation
-
-        // each floor receives their respective input
-        for(Floor f: floors) {
-            for (String i : inputs) {
-                String floor = i.substring(11, 12);
-                if(Integer.parseInt(floor) == f.getFloorNum()){
-                    f.addInput(i);
-                    System.out.println("Floor: " + f.getFloorNum() + " received input: " + i);
-                }
-            }
-        }
 
     }
 

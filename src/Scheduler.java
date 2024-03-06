@@ -31,6 +31,8 @@ public class Scheduler implements Runnable {
     private HashMap<Integer, Integer> elevatorSockets;
     public final static int RECEIVE_PORT = 1050;
     private DatagramSocket receiveSocket;
+    private InetAddress floorAddress;
+
 
     /**
      * Constructor initializes the scheduler with communication buffers.
@@ -98,6 +100,7 @@ public class Scheduler implements Runnable {
                 if (qString.indexOf("Floor") >= 0)
                 {
                     floorSockets.put(Integer.valueOf(qString.substring(6, qString.length())), query.getPort());
+                    floorAddress = query.getAddress();
                 }
                 else if (qString.indexOf("Elevator") >= 0)
                 {
@@ -128,8 +131,30 @@ public class Scheduler implements Runnable {
         System.out.println("Floors connected: " + floorSockets.size());
         System.out.println("Elevators connected: " + elevatorSockets.size());
 
+        System.out.println("Sending an AllClear to each floor");
+        try{
+            for(HashMap.Entry<Integer, Integer> fs : floorSockets.entrySet()){
+                DatagramPacket allConfirmationPacket = new DatagramPacket(new byte[1],1, floorAddress, fs.getValue());
+                DatagramSocket sendSocket = new DatagramSocket();
+                sendSocket.send(allConfirmationPacket);
+            }
+        } catch(Exception e){ e.printStackTrace(); }
+
 
         while(true){
+            setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
+            System.out.println("Scheduler Status: " + currentState.toString());
+            DatagramPacket queryPacket = new DatagramPacket(new byte[100], 100);
+
+            try{
+                receiveSocket.receive(queryPacket);
+            } catch(IOException e){
+                e.printStackTrace();
+            }
+            String data = new String(queryPacket.getData(), 0, queryPacket.getLength());
+
+
+            // OLD CODE, KEEP FOR REFERENCE
             setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
             // Check for any incoming elevator requests or notifications before processing new floor requests
             System.out.println("Scheduler Status: " + currentState.toString());

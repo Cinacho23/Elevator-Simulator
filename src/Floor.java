@@ -13,6 +13,7 @@ import java.net.*;
 public class Floor implements Runnable{
     private ArrayList<String> inputs;
     private int floorNum;
+    private boolean allConnectionsMade;
     DatagramSocket socket; // will send/receive to scheduler
 
     /**
@@ -22,6 +23,7 @@ public class Floor implements Runnable{
     {
         inputs = new ArrayList<>();
         this.floorNum = floorNum;
+        allConnectionsMade = false;
         try
         {
             // create a socket directly connected to the scheduler's receive port
@@ -109,7 +111,6 @@ public class Floor implements Runnable{
 
             System.out.println("Thread name: " + new String(nameBytes) + " connecting to scheduler");
             DatagramPacket connectPacket = new DatagramPacket(nameBytes, nameBytes.length, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
-
             socket.send(connectPacket);
 
             // block until response is received
@@ -117,6 +118,10 @@ public class Floor implements Runnable{
             socket.receive(confirmationPacket);
 
             System.out.println(name + ": Confirmation packet received, connection established\n");
+
+            // This will block until every floor is connected to scheduler and confirmed by scheduler.
+            DatagramPacket allFloorsConfirmed = new DatagramPacket(new byte[100], 100);
+            socket.receive(allFloorsConfirmed);
         }
         catch (Exception e)
         {
@@ -126,48 +131,49 @@ public class Floor implements Runnable{
         }
 
 
-        // TODO: UPDATE TO GET INPUT FOR EACH FLOOR
-
-        //Check if inputs are not null
-        if(inputs != null) {
-            //Output number of inputs
-            System.out.println(inputs.size());
-            //Output inputs in readable format
-            System.out.println("Received inputs: " + inputs.toString());
-            //Parse through inputs
-            for (String input : inputs) {
-                //Convert input to Request
-                Request request = StrToReq(input);
-                //Add request to RequestsBuffer
-//                writeBuffer.put(request); // places requests into floorOut Buffer for scheduler to receive
+        // check for inputs once connection is established with scheduler
+        while(true){
+            if (!inputs.isEmpty()) {
+                try {
+                    byte[] input = inputs.get(0).getBytes();
+                    DatagramPacket inputRequest = new DatagramPacket(input, input.length,
+                            InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
+                    socket.send(inputRequest);
+                    System.out.println("Request sent to Scheduler from floor " + getFloorNum() + "\n");
+                    // this works if we trust each input to be successfully completed.
+                    // Otherwise, we remove input when entire request is completed
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    System.out.println("Data could not be packaged"); // change message later
+                }
+                inputs.remove(0);
             }
-            // enter blank request to signal end
-//            writeBuffer.put(new Request(LocalTime.MIN, 0, false, 0));
-        } else {
-            System.out.println("No inputs received");
         }
 
 
-        //Continuously check for input that is sent from Scheduler
-        while(true) {
-            //Retrieve request from Scheduler from floorIn buffer
-            /*
-            Request response = readBuffer.get();
-            //Only testing for communication between threads
-            //Show that the program can pass the data back and forth
-            if(response != null){
-                if (response.getFloor() == 0){
-                    System.out.println("End reached");
-                }
-                else {
-                    System.out.println("Scheduler Request: " + response);
-                }
-            }
-*/
-            try {
-                //delay between iterations
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {}
-        }
+
+
+
+//        Continuously check for input that is sent from Scheduler
+//        while(true) {
+//            Retrieve request from Scheduler from floorIn buffer
+//
+//            Request response = readBuffer.get();
+//            //Only testing for communication between threads
+//            //Show that the program can pass the data back and forth
+//            if(response != null){
+//                if (response.getFloor() == 0){
+//                    System.out.println("End reached");
+//                }
+//                else {
+//                    System.out.println("Scheduler Request: " + response);
+//                }
+//            }
+//
+//            try {
+//                //delay between iterations
+//                Thread.sleep(1000);
+//            } catch (InterruptedException e) {}
+//        }
     }
 }
