@@ -1,4 +1,9 @@
+package src;
+
+import java.io.IOException;
 import java.util.Objects;
+import java.util.HashMap;
+import java.net.*;
 
 /**
  * The Scheduler class is responsible for managing the distribution of requests between the floor and elevators,
@@ -23,6 +28,12 @@ public class Scheduler implements Runnable {
     private final NotificationBuffer notifyWrite;
     private SchedulerState currentState;
 
+    // Store sockets of floors/elevators in hashmap with key being the thread number
+    private HashMap<Integer, Integer> floorSockets;
+    private HashMap<Integer, Integer> elevatorSockets;
+    public final static int RECEIVE_PORT = 10;
+    private DatagramSocket receiveSocket;
+
     /**
      * Constructor initializes the scheduler with communication buffers.
      * @param floorRead Buffer for reading floor requests.
@@ -40,11 +51,86 @@ public class Scheduler implements Runnable {
         this.notifyRead = notifyRead;
         this.notifyWrite = notifyWrite;
         currentState = SchedulerState.IDLE;
+        floorSockets = new HashMap<Integer, Integer>();
+        elevatorSockets = new HashMap<Integer, Integer>();
+
+        try
+        {
+            receiveSocket = new DatagramSocket(RECEIVE_PORT, InetAddress.getLocalHost());
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            System.exit(1);
+        }
     }
     /**
      * The main execution method for the scheduler, continuously processing requests and notifications.
      */
     public void run(){
+        // initial connection, may need to refactor to fit into the state machine
+        // alternatively, this as a state in the state machine diagram that will loop until moving on to idle
+        int nullCounter = 0;
+        System.out.println("Begin connecting sockets");
+        while(true)
+        {
+            DatagramPacket query = new DatagramPacket(new byte[100], 100);
+            try
+            {
+                receiveSocket.receive(query);
+            }
+            catch (IOException e)
+            {
+                e.printStackTrace();
+                System.exit(1);
+            }
+
+            // use string indexOf to check if the data (should be thread name) is a floor or elevator
+            // place into hashmap of floors/elevators with the number in the thread as the key
+            try
+            {
+                // packet input data needs to be fixed. Simply setting length is not working
+                byte[] data = new byte[query.getLength()];
+                System.arraycopy(query.getData(), 0, data, 0, query.getLength());
+                query.setData(data, 0, query.getLength());
+
+                String qString = new String(query.getData());
+                System.out.println("Attempting to connect with " + qString + " at port: " + query.getPort());
+
+                if (qString.indexOf("Floor") >= 0)
+                {
+                    floorSockets.put(Integer.valueOf(qString.substring(6, qString.length())), query.getPort());
+                }
+                else if (qString.indexOf("Elevator") >= 0)
+                {
+                    elevatorSockets.put(Integer.valueOf(qString.substring(9)), query.getPort());
+                }
+
+                if (query.getLength() == 0) nullCounter++;
+                else {
+                    DatagramPacket confirmationPacket = new DatagramPacket(new byte[1],1, query.getAddress(),query.getPort());
+                    System.out.println("Sending confirmation to " + qString);
+                    DatagramSocket sendSocket = new DatagramSocket();
+                    sendSocket.send(confirmationPacket);
+                }
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+                System.out.println("Error tracking socket");
+            }
+
+            // Elevator and Floor will send byte with null data to indicate they have finished connecting
+
+            if (query.getLength() == 0) System.out.println("null query received");
+            if (nullCounter >= 2) break;
+        }
+
+        System.out.println("Connections established.");
+        System.out.println("Floors connected: " + floorSockets.size());
+        System.out.println("Elevators connected: " + elevatorSockets.size());
+
+
         while(true){
             setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
             // Check for any incoming elevator requests or notifications before processing new floor requests
@@ -101,5 +187,12 @@ public class Scheduler implements Runnable {
      */
     private void setCurrentState(SchedulerState state){
         this.currentState = state;
+    }
+
+    public static void main(String[] args)
+    {
+        Scheduler mySched = new Scheduler(new RequestsBuffer(), new RequestsBuffer(),new RequestsBuffer(),new RequestsBuffer(), new NotificationBuffer(), new NotificationBuffer());
+        Thread schedulerThread = new Thread(mySched, "Scheduler");
+        schedulerThread.start();
     }
 }
