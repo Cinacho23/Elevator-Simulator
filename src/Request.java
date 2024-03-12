@@ -47,4 +47,17 @@ public class Request {
         }
         return String.format("Date: %s, Floor: %s, Floor Button: %s, Car Button: %s", time, floor, direction, carButton);
     }
+    public static Request fromString(String str) {
+        // Split the string into parts based on the commas
+        String[] parts = str.split(", ");
+
+        // Extract values from the parts
+        LocalTime time = LocalTime.parse(parts[0].split(": ")[1]);
+        int floor = Integer.parseInt(parts[1].split(": ")[1]);
+        boolean floorButton = parts[2].split(": ")[1].equals("Up");
+        int carButton = Integer.parseInt(parts[3].split(": ")[1]);
+
+        // Create and return a new Request object
+        return new Request(time, floor, floorButton, carButton);
+    }
 }
