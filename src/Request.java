@@ -1,10 +1,11 @@
+import java.io.Serializable;
 import java.time.LocalTime;
 
 /**
  * Represents a request made in the elevator system, encapsulating details about the time of the request,
  * the floor number, the direction, and the destination floor requested inside the elevator.
  */
-public class Request {
+public class Request implements Serializable {
     private LocalTime time;
     private int floor;
     private boolean floorButton; // false to go down, true to go up

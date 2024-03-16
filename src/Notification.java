@@ -1,10 +1,11 @@
+import java.io.Serializable;
 import java.time.LocalTime;
 
 /**
  * Represents a notification in the elevator system, encapsulating these details: the time
  * of the notification, the elevator ID, its state, direction, and current floor.
  */
-public class Notification {
+public class Notification implements Serializable {
     private LocalTime time;
     private int elevatorId;
     private String state;

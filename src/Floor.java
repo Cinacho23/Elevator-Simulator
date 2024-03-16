@@ -1,9 +1,11 @@
 import java.io.IOException;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.net.*;
+import java.util.Date;
 
 /**
  * The Floor class  is responsible for processing input requests and communicating with the RequestsBuffer for both reading and writing
@@ -16,11 +18,17 @@ public class Floor implements Runnable{
     private boolean allConnectionsMade;
     DatagramSocket socket; // will send/receive to scheduler
 
+    //maybe these buffers are not needed but I'll include them here anyway just in case
+    private final SharedDataInterface<Request> readBuffer;
+    private final SharedDataInterface<Request> writeBuffer;
+
     /**
      * Constructs a Floor instance
      */
-    public Floor(int floorNum)
+    public Floor(SharedDataInterface<Request> readBuffer, SharedDataInterface<Request> writeBuffer, int floorNum)
     {
+        this.readBuffer = readBuffer;
+        this.writeBuffer = writeBuffer;
         inputs = new ArrayList<>();
         this.floorNum = floorNum;
         allConnectionsMade = false;
@@ -66,14 +74,13 @@ public class Floor implements Runnable{
      * @param in The string input to be converted.
      * @return A new Request object based on the input string.
      */
-    private Request StrToReq(String in)
+    private Request strToReq(String in)
     {
-        // turn the string into separate values
-        String[] data = in.split(" ");
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.S");
-
         try
         {
+            // turn the string into separate values
+            String[] data = in.split(" ");
+            DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss.S");
             LocalTime time = LocalTime.parse(data[0], timeFormatter);
             int id = Integer.parseInt(data[1]);
             boolean isFloor = Integer.parseInt(data[2]) == 1; // 0 if elevator, 1 if floor. Bounds checking in later iteration
@@ -132,6 +139,7 @@ public class Floor implements Runnable{
 
 
         // check for inputs once connection is established with scheduler
+        /*
         while(true){
             if (!inputs.isEmpty()) {
                 try {
@@ -148,6 +156,11 @@ public class Floor implements Runnable{
                 }
                 inputs.remove(0);
             }
+         */
+        for(String input:inputs){
+            try{
+                writeBuffer.put(strToReq(input));
+            } catch (Exception e){e.printStackTrace();}
         }
 
 

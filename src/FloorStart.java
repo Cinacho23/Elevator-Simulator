@@ -1,7 +1,10 @@
 import java.io.File;
+import java.rmi.Naming;
 import java.util.Scanner;
 import java.util.ArrayList;
 public class FloorStart{
+
+    public static final int NUM_FLOORS = 5;
 
     public static void main(String[] args)
     {
@@ -26,11 +29,15 @@ public class FloorStart{
 
 
         // Dynamically create floors. Send null packet once finished
-        int n = 5; // TODO: get from args
+        int n = NUM_FLOORS;
         Floor[] floors = new Floor[n];
         for (int i = 0; i < n; i++)
         {
-            floors[i] = new Floor(i);
+            try{
+                SharedDataInterface<Request> floorRead = (SharedDataInterface<Request>) Naming.lookup("rmi://localhost/Floor" + (i + 1) + "ReadRequest");
+                SharedDataInterface<Request> floorWrite = (SharedDataInterface<Request>) Naming.lookup("rmi://localhost/Floor" + (i + 1) + "WriteRequest");
+                floors[i] = new Floor(floorRead, floorWrite,i + 1);
+            } catch(Exception e){e.printStackTrace();}
             // each floor receives their respective input
             for (String input : inputs) {
                 String floor = input.substring(11, 12);

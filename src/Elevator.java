@@ -1,6 +1,7 @@
 import java.io.IOException;
 import java.net.*;
 import java.net.InetAddress;
+import java.rmi.RemoteException;
 import java.time.LocalTime;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
@@ -25,10 +26,8 @@ public class Elevator implements Runnable {
     private static final long TRAVEL_VARIANCE = 344; // +/- 0.344
     private long loadCloseTime; // the avg load/close time +/- the variance
     private long travelTime;
-//    private final RequestsBuffer readBuffer;
-//    private final RequestsBuffer writeBuffer;
-//    private final NotificationBuffer notifyRead;
-//    private final NotificationBuffer notifyWrite;
+    private final SharedDataInterface<Request> readBuffer, writeBuffer;
+    private final SharedDataInterface<Notification> notifyRead, notifyWrite;
     private int currentFloor;
     private boolean running;
     private int elevatorId;
@@ -45,11 +44,11 @@ public class Elevator implements Runnable {
 //     * @param notifyWrite   The buffer to write notifications to the scheduler.
      * @param elevatorId    The unique identifier for this elevator.
      */
-    public Elevator(/*RequestsBuffer read, RequestsBuffer write, NotificationBuffer notifyRead, NotificationBuffer notifyWrite, */ int elevatorId) {
-//        this.readBuffer = read;
-//        this.writeBuffer = write;
-//        this.notifyRead = notifyRead;
-//        this.notifyWrite = notifyWrite;
+    public Elevator(SharedDataInterface<Request> read, SharedDataInterface<Request> write, SharedDataInterface<Notification> notifyRead, SharedDataInterface<Notification> notifyWrite, int elevatorId) {
+        this.readBuffer = read;
+        this.writeBuffer = write;
+        this.notifyRead = notifyRead;
+        this.notifyWrite = notifyWrite;
         // buffers might be removed in the future
 
         this.elevatorId = elevatorId;
@@ -129,15 +128,15 @@ public class Elevator implements Runnable {
     private synchronized void processRequests() {
         Request request = null;
         try {
-//            request = readBuffer.get();
+            request = readBuffer.get();
             System.out.println("Button is pressed");
 
             // Notify the scheduler of the current state.
             Notification notification = new Notification(request.getTime(), elevatorId, currentState.toString(), null, currentFloor); // notifies Scheduler of elevator state
-//            notifyWrite.put(notification);
+            notifyWrite.put(notification);
             System.out.println("Elevator sending notification to scheduler for floor update. Elevator: " + elevatorId + " Notification: " + notification);
 
-//            notification = notifyRead.get();
+            notification = notifyRead.get();
             updateCurrentState(notification);
 
             Notification update;
@@ -161,15 +160,15 @@ public class Elevator implements Runnable {
                     System.out.println("Elevator travel was interrupted.");
                     e.printStackTrace();
                 }
-//                notifyWrite.put(update);
+                notifyWrite.put(update);
                 System.out.println("Elevator " + elevatorId + " Update: " + notification);
 
-//                notification = notifyRead.get();
+                notification = notifyRead.get();
                 updateCurrentState(notification);
             }
             // while loop ends if elevator reaches the desired floor
             update = new Notification(notification.getTime(), this.elevatorId, currentState.toString(), direction, currentFloor);
-//            notifyWrite.put(update); // updates Scheduler with DOOR_OPEN status
+            notifyWrite.put(update); // updates Scheduler with DOOR_OPEN status
             System.out.println("Elevator " + elevatorId + " Update: " + notification);
         }
         catch(Exception e) {
@@ -204,7 +203,11 @@ public class Elevator implements Runnable {
         long loadCloseTimeInSeconds = loadCloseTime / 1000;
         LocalTime incrementedTime = receivedTime.plusSeconds(loadCloseTimeInSeconds);
         Request acknowledgment = new Request(incrementedTime, processedRequest.getFloor(), processedRequest.isFloorButton(), processedRequest.getCarButton());
-//        writeBuffer.put(acknowledgment); // places new acknowledgement request into eleOut buffer
+        try {
+            writeBuffer.put(acknowledgment); // places new acknowledgement request into eleOut buffer
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
         System.out.println("Elevator " + elevatorId + ": Processed request sent back to scheduler, acknowledgment complete.");
 
     }

@@ -1,4 +1,8 @@
 import java.io.IOException;
+import java.rmi.Naming;
+import java.rmi.RemoteException;
+import java.rmi.registry.LocateRegistry;
+import java.util.ArrayList;
 import java.util.Objects;
 import java.util.HashMap;
 import java.net.*;
@@ -18,12 +22,12 @@ public class Scheduler implements Runnable {
         SELECTING_ELEVATOR,
         CHECKING_ELEVATOR_REQUESTS
     }
-    private final RequestsBuffer floorRead;
-    private final RequestsBuffer floorWrite;
-    private final RequestsBuffer elevatorRead;
-    private final RequestsBuffer elevatorWrite;
-    private final NotificationBuffer notifyRead;
-    private final NotificationBuffer notifyWrite;
+    private final ArrayList<SharedDataInterface<Request>> floorsRead;
+    private final ArrayList<SharedDataInterface<Request>> floorsWrite;
+    private final ArrayList<SharedDataInterface<Request>> elevatorsRequestRead;
+    private final ArrayList<SharedDataInterface<Request>> elevatorsRequestWrite;
+    private final ArrayList<SharedDataInterface<Notification>> elevatorsNotifyRead;
+    private final ArrayList<SharedDataInterface<Notification>> elevatorsNotifyWrite;
     private SchedulerState currentState;
 
     // Store sockets of floors/elevators in hashmap with key being the thread number
@@ -36,20 +40,20 @@ public class Scheduler implements Runnable {
 
     /**
      * Constructor initializes the scheduler with communication buffers.
-     * @param floorRead Buffer for reading floor requests.
-     * @param floorWrite Buffer for writing floor requests.
-     * @param elevatorRead Buffer for reading elevator requests.
-     * @param elevatorWrite Buffer for writing elevator requests.
-     * @param notifyRead Buffer for reading notifications.
-     * @param notifyWrite Buffer for writing notifications.
+     * @param floorsRead Buffer for reading floor requests.
+     * @param floorsWrite Buffer for writing floor requests.
+     * @param elevatorsRequestRead Buffer for reading elevator requests.
+     * @param elevatorsRequestWrite Buffer for writing elevator requests.
+     * @param elevatorsNotifyRead Buffer for reading notifications.
+     * @param elevatorsNotifyWrite Buffer for writing notifications.
      */
-    public Scheduler(RequestsBuffer floorRead, RequestsBuffer floorWrite, RequestsBuffer elevatorRead, RequestsBuffer elevatorWrite, NotificationBuffer notifyRead, NotificationBuffer notifyWrite){
-        this.floorRead = floorRead;
-        this.floorWrite = floorWrite;
-        this.elevatorRead = elevatorRead;
-        this.elevatorWrite = elevatorWrite;
-        this.notifyRead = notifyRead;
-        this.notifyWrite = notifyWrite;
+    public Scheduler(ArrayList<SharedDataInterface<Request>> floorsRead, ArrayList<SharedDataInterface<Request>> floorsWrite, ArrayList<SharedDataInterface<Request>> elevatorsRequestRead, ArrayList<SharedDataInterface<Request>> elevatorsRequestWrite, ArrayList<SharedDataInterface<Notification>> elevatorsNotifyRead, ArrayList<SharedDataInterface<Notification>> elevatorsNotifyWrite){
+        this.floorsRead = floorsRead;
+        this.floorsWrite = floorsWrite;
+        this.elevatorsRequestRead = elevatorsRequestRead;
+        this.elevatorsRequestWrite = elevatorsRequestWrite;
+        this.elevatorsNotifyRead = elevatorsNotifyRead;
+        this.elevatorsNotifyWrite = elevatorsNotifyWrite;
         currentState = SchedulerState.IDLE;
         floorSockets = new HashMap<Integer, Integer>();
         elevatorSockets = new HashMap<Integer, Integer>();
@@ -145,32 +149,35 @@ public class Scheduler implements Runnable {
             setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
             System.out.println("Scheduler Status: " + currentState.toString());
             DatagramPacket queryPacket = new DatagramPacket(new byte[100], 100);
-
+            /*
             try{
                 receiveSocket.receive(queryPacket);
             } catch(IOException e){
                 e.printStackTrace();
             }
             String data = new String(queryPacket.getData(), 0, queryPacket.getLength());
-
+            */
 
             // OLD CODE, KEEP FOR REFERENCE
             setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
             // Check for any incoming elevator requests or notifications before processing new floor requests
             System.out.println("Scheduler Status: " + currentState.toString());
             // Assuming no new elevator requests are found, proceed with floor request processing
-            Request floorInputRequest = floorWrite.get(); // receives request from floorOut Buffer
+//            Request floorInputRequest = floorsWrite.get(); // receives request from floorOut Buffer
+            Request floorInputRequest = getMessageInBuffer(floorsWrite);
             setCurrentState(SchedulerState.SELECTING_ELEVATOR);
 
             System.out.println("Scheduler Status: " + currentState.toString());
             setCurrentState(SchedulerState.PROCESSING_REQUEST);
-            elevatorRead.put(floorInputRequest);
+//            elevatorsRequestRead.put(floorInputRequest);
+            putMessageInBuffer(elevatorsRequestRead, floorInputRequest);
             System.out.println("Scheduler Status: " + currentState.toString());
 
             setCurrentState(SchedulerState.IDLE);
 
             //retrieves elevator status
-            Notification notification = notifyWrite.get();
+//            Notification notification = elevatorsNotifyWrite.get();
+            Notification notification = getMessageInBuffer(elevatorsNotifyWrite);
             setCurrentState(SchedulerState.PROCESSING_REQUEST);
             System.out.println("Scheduler Status: " + currentState.toString());
 
@@ -188,22 +195,49 @@ public class Scheduler implements Runnable {
                         command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "DOORS_OPEN", null, notification.getCurrFloor());
                         reachedDestination = true;
                     }
-                    notifyRead.put(command);
+//                    elevatorsNotifyRead.put(command);
+                    putMessageInBuffer(elevatorsNotifyRead, command);
                     setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
                     System.out.println("Scheduler Status: " + currentState.toString());
                     // Check for updates or new requests from the elevator before sending next command
-                    notification = notifyWrite.get();
+//                    notification = elevatorsNotifyWrite.get();
+                    notification = getMessageInBuffer(elevatorsNotifyWrite);
                     setCurrentState(SchedulerState.PROCESSING_REQUEST);
                     System.out.println("Scheduler Status: " + currentState.toString());
                 }
             }
-            Request elevatorOutputRequest = elevatorWrite.get(); // scheduler receives acknowledgement request from eleOut buffer
-
-            floorRead.put(elevatorOutputRequest); // scheduler sends the request from eleOut buffer to floorIn buffer
+//            Request elevatorOutputRequest = elevatorsRequestWrite.get(); // scheduler receives acknowledgement request from eleOut buffer
+            Request elevatorOutputRequest = getMessageInBuffer(elevatorsRequestWrite);
+//            floorsRead.put(elevatorOutputRequest); // scheduler sends the request from eleOut buffer to floorIn buffer
+            putMessageInBuffer(floorsRead, elevatorOutputRequest);
             setCurrentState(SchedulerState.IDLE);
             System.out.println("Scheduler Status: " + currentState.toString());
         }
     }
+
+    /**
+     * This is used to get either a Request or Notification object from a buffer
+     */
+    private <T> T getMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer){ //TODO: make this work for multiple elevators
+        try{
+            return buffer.get(0).get();
+        } catch(RemoteException e){
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    /**
+     * This is used to put either a Request or Notification object into a buffer
+     */
+    private <T> void putMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer, T message){ //TODO: make this work for multiple elevators
+        try{
+            buffer.get(0).put(message);
+        } catch(RemoteException e){
+            e.printStackTrace();
+        }
+    }
+
     /**
      * Sets the current state of the scheduler.
      * @param state The new state to be set.
@@ -214,7 +248,53 @@ public class Scheduler implements Runnable {
 
     public static void main(String[] args)
     {
-        Scheduler mySched = new Scheduler(new RequestsBuffer(), new RequestsBuffer(),new RequestsBuffer(),new RequestsBuffer(), new NotificationBuffer(), new NotificationBuffer());
+        ArrayList<SharedDataInterface<Request>> floorsRead = new ArrayList<>();
+        ArrayList<SharedDataInterface<Request>> floorsWrite = new ArrayList<>();
+        ArrayList<SharedDataInterface<Request>> elevatorsRequestRead = new ArrayList<>();
+        ArrayList<SharedDataInterface<Request>> elevatorsRequestWrite = new ArrayList<>();
+        ArrayList<SharedDataInterface<Notification>> elevatorsNotifyRead = new ArrayList<>();
+        ArrayList<SharedDataInterface<Notification>> elevatorsNotifyWrite = new ArrayList<>();
+
+        try{
+            LocateRegistry.createRegistry(1099);
+        } catch(Exception e){e.printStackTrace();}
+
+        for(int i = 0; i < ElevatorStart.NUM_ELEVATORS; i++){
+            try{
+                MessageBuffer<Request> elevatorReadRequest = new MessageBuffer<>();
+                Naming.rebind("Elevator" + (i + 1) + "ReadRequest", elevatorReadRequest);
+                elevatorsRequestRead.add(elevatorReadRequest);
+
+                MessageBuffer<Request> elevatorWriteRequest = new MessageBuffer<>();
+                Naming.rebind("Elevator" + (i + 1) + "WriteRequest", elevatorWriteRequest);
+                elevatorsRequestWrite.add(elevatorWriteRequest);
+
+                MessageBuffer<Notification> elevatorReadNotify = new MessageBuffer<>();
+                Naming.rebind("Elevator" + (i + 1) + "ReadNotify", elevatorReadNotify);
+                elevatorsNotifyRead.add(elevatorReadNotify);
+
+                MessageBuffer<Notification> elevatorWriteNotify = new MessageBuffer<>();
+                Naming.rebind("Elevator" + (i + 1) + "WriteNotify", elevatorWriteNotify);
+                elevatorsNotifyWrite.add(elevatorWriteNotify);
+            } catch (Exception e){
+                e.printStackTrace();
+            }
+        }
+
+        for(int i = 0; i < FloorStart.NUM_FLOORS; i++){
+            try{
+                MessageBuffer<Request> floorReadRequest = new MessageBuffer<>();
+                Naming.rebind("Floor" + (i + 1) + "ReadRequest", floorReadRequest);
+                floorsRead.add(floorReadRequest);
+
+                MessageBuffer<Request> floorWriteRequest = new MessageBuffer<>();
+                Naming.rebind("Floor" + (i + 1) + "WriteRequest", floorWriteRequest);
+                floorsWrite.add(floorWriteRequest);
+            } catch(Exception e){e.printStackTrace();}
+        }
+
+        Scheduler mySched = new Scheduler(floorsRead, floorsWrite, elevatorsRequestRead, elevatorsRequestWrite, elevatorsNotifyRead, elevatorsNotifyWrite);
+
         Thread schedulerThread = new Thread(mySched, "Scheduler");
         schedulerThread.start();
     }
