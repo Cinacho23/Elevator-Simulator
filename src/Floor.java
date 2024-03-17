@@ -186,6 +186,7 @@ public class Floor implements Runnable{
                 }
                 else {
                     System.out.println("Scheduler Request: " + response);
+                    break;
                 }
             }
 

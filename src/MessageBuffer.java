@@ -36,4 +36,9 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
         messages.add(message);
         notifyAll();
     }
+
+    @Override
+    public int size(){
+        return messages.size();
+    }
 }
