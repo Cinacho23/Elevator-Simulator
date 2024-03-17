@@ -37,9 +37,6 @@ public class Scheduler implements Runnable {
     private DatagramSocket receiveSocket;
     private InetAddress floorAddress;
 
-    private HashMap<Integer, Integer> elevatorsMap; // Map to store elevator IDs with the current floor
-
-
     /**
      * Constructor initializes the scheduler with communication buffers.
      * @param floorsRead Buffer for reading floor requests.
@@ -59,7 +56,6 @@ public class Scheduler implements Runnable {
         this.currentState = SchedulerState.IDLE;
         floorSockets = new HashMap<Integer, Integer>();
         elevatorSockets = new HashMap<Integer, Integer>();
-        elevatorsMap = new HashMap<>();
 
         try
         {
@@ -257,12 +253,10 @@ public class Scheduler implements Runnable {
         }
 
 
-
-
     /**
      * This is used to get either a Request or Notification object from a buffer
      */
-    private <T> T getMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer){ //TODO: make this work for multiple elevators
+    private <T> T getMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer){
         try{
             for(SharedDataInterface<T> dataInterface : buffer){
                 T message = dataInterface.get();
@@ -279,7 +273,7 @@ public class Scheduler implements Runnable {
     /**
      * This is used to put either a Request or Notification object into a buffer
      */
-    private <T> void putMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer, T message){ //TODO: make this work for multiple elevators
+    private <T> void putMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer, T message){
         try{
             for(SharedDataInterface<T> dataInterface : buffer){
                 dataInterface.put(message);
