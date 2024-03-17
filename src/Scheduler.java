@@ -3,9 +3,9 @@ import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
 import java.util.ArrayList;
-import java.util.Objects;
 import java.util.HashMap;
 import java.net.*;
+import java.util.Objects;
 
 /**
  * The Scheduler class is responsible for managing the distribution of requests between the floor and elevators,
@@ -37,6 +37,8 @@ public class Scheduler implements Runnable {
     private DatagramSocket receiveSocket;
     private InetAddress floorAddress;
 
+    private HashMap<Integer, Integer> elevatorsMap; // Map to store elevator IDs with the current floor
+
 
     /**
      * Constructor initializes the scheduler with communication buffers.
@@ -54,9 +56,10 @@ public class Scheduler implements Runnable {
         this.elevatorsRequestWrite = elevatorsRequestWrite;
         this.elevatorsNotifyRead = elevatorsNotifyRead;
         this.elevatorsNotifyWrite = elevatorsNotifyWrite;
-        currentState = SchedulerState.IDLE;
+        this.currentState = SchedulerState.IDLE;
         floorSockets = new HashMap<Integer, Integer>();
         elevatorSockets = new HashMap<Integer, Integer>();
+        elevatorsMap = new HashMap<>();
 
         try
         {
@@ -71,28 +74,23 @@ public class Scheduler implements Runnable {
     /**
      * The main execution method for the scheduler, continuously processing requests and notifications.
      */
-    public void run(){
+    public void run() {
         // initial connection, may need to refactor to fit into the state machine
         // alternatively, this as a state in the state machine diagram that will loop until moving on to idle
         int nullCounter = 0;
         System.out.println("Begin connecting sockets");
-        while(true)
-        {
+        while (true) {
             DatagramPacket query = new DatagramPacket(new byte[100], 100);
-            try
-            {
+            try {
                 receiveSocket.receive(query);
-            }
-            catch (IOException e)
-            {
+            } catch (IOException e) {
                 e.printStackTrace();
-                System.exit(1);
+                // System.exit(1);
             }
 
             // use string indexOf to check if the data (should be thread name) is a floor or elevator
             // place into hashmap of floors/elevators with the number in the thread as the key
-            try
-            {
+            try {
                 // packet input data needs to be fixed. Simply setting length is not working
                 byte[] data = new byte[query.getLength()];
                 System.arraycopy(query.getData(), 0, data, 0, query.getLength());
@@ -101,26 +99,21 @@ public class Scheduler implements Runnable {
                 String qString = new String(query.getData());
                 System.out.println("Attempting to connect with " + qString + " at port: " + query.getPort());
 
-                if (qString.indexOf("Floor") >= 0)
-                {
+                if (qString.indexOf("Floor") >= 0) {
                     floorSockets.put(Integer.valueOf(qString.substring(6, qString.length())), query.getPort());
                     floorAddress = query.getAddress();
-                }
-                else if (qString.indexOf("Elevator") >= 0)
-                {
+                } else if (qString.indexOf("Elevator") >= 0) {
                     elevatorSockets.put(Integer.valueOf(qString.substring(9)), query.getPort());
                 }
 
                 if (query.getLength() == 0) nullCounter++;
                 else {
-                    DatagramPacket confirmationPacket = new DatagramPacket(new byte[1],1, query.getAddress(),query.getPort());
+                    DatagramPacket confirmationPacket = new DatagramPacket(new byte[1], 1, query.getAddress(), query.getPort());
                     System.out.println("Sending confirmation to " + qString);
                     DatagramSocket sendSocket = new DatagramSocket();
                     sendSocket.send(confirmationPacket);
                 }
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 e.printStackTrace();
                 System.out.println("Error tracking socket");
             }
@@ -136,19 +129,69 @@ public class Scheduler implements Runnable {
         System.out.println("Elevators connected: " + elevatorSockets.size());
 
         System.out.println("Sending an AllClear to each floor");
-        try{
-            for(HashMap.Entry<Integer, Integer> fs : floorSockets.entrySet()){
-                DatagramPacket allConfirmationPacket = new DatagramPacket(new byte[1],1, floorAddress, fs.getValue());
+        try {
+            for (HashMap.Entry<Integer, Integer> fs : floorSockets.entrySet()) {
+                DatagramPacket allConfirmationPacket = new DatagramPacket(new byte[1], 1, floorAddress, fs.getValue());
                 DatagramSocket sendSocket = new DatagramSocket();
                 sendSocket.send(allConfirmationPacket);
             }
-        } catch(Exception e){ e.printStackTrace(); }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
 
 
-        while(true){
+        while (true) {
             setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
             System.out.println("Scheduler Status: " + currentState.toString());
-            DatagramPacket queryPacket = new DatagramPacket(new byte[100], 100);
+
+            Request floorInputRequest = getMessageInBuffer(floorsWrite);
+
+            setCurrentState(SchedulerState.SELECTING_ELEVATOR);
+            System.out.println("Scheduler Status: " + currentState.toString());
+
+            setCurrentState(SchedulerState.PROCESSING_REQUEST);
+            putMessageInBuffer(elevatorsRequestRead, floorInputRequest);
+            System.out.println("Scheduler Status: " + currentState.toString());
+
+            setCurrentState(SchedulerState.IDLE);
+
+            Notification notification = getMessageInBuffer(elevatorsNotifyWrite);
+            setCurrentState(SchedulerState.PROCESSING_REQUEST);
+            System.out.println("Scheduler Status: " + currentState.toString());
+
+            Notification command;
+            if (Objects.equals(notification.getState(), "IDLE")) {
+                boolean reachedDestination = false;
+                int destinationFloor = floorInputRequest.getCarButton();
+                while (!reachedDestination) {
+                    if (notification.getCurrFloor() > destinationFloor) {
+                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "DOWN", notification.getCurrFloor());
+                    } else if (notification.getCurrFloor() < destinationFloor) {
+                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "UP", notification.getCurrFloor());
+                    } else {
+                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "DOORS_OPEN", null, notification.getCurrFloor());
+                        reachedDestination = true;
+                    }
+                    putMessageInBuffer(elevatorsNotifyRead, command);
+                    setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
+                    System.out.println("Scheduler Status: " + currentState.toString());
+
+                    notification = getMessageInBuffer(elevatorsNotifyWrite);
+                    setCurrentState(SchedulerState.PROCESSING_REQUEST);
+                    System.out.println("Scheduler Status: " + currentState.toString());
+                }
+            }
+
+            Request elevatorOutputRequest = getMessageInBuffer(elevatorsRequestWrite);
+            putMessageInBuffer(floorsRead, elevatorOutputRequest);
+            setCurrentState(SchedulerState.IDLE);
+            System.out.println("Scheduler Status: " + currentState.toString());
+        }
+
+
+
+
+
             /*
             try{
                 receiveSocket.receive(queryPacket);
@@ -158,73 +201,79 @@ public class Scheduler implements Runnable {
             String data = new String(queryPacket.getData(), 0, queryPacket.getLength());
             */
 
-            // OLD CODE, KEEP FOR REFERENCE
-            setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
-            // Check for any incoming elevator requests or notifications before processing new floor requests
-            System.out.println("Scheduler Status: " + currentState.toString());
-            // Assuming no new elevator requests are found, proceed with floor request processing
-//            Request floorInputRequest = floorsWrite.get(); // receives request from floorOut Buffer
-            Request floorInputRequest = getMessageInBuffer(floorsWrite);
-            setCurrentState(SchedulerState.SELECTING_ELEVATOR);
-
-            System.out.println("Scheduler Status: " + currentState.toString());
-            setCurrentState(SchedulerState.PROCESSING_REQUEST);
-//            elevatorsRequestRead.put(floorInputRequest);
-            putMessageInBuffer(elevatorsRequestRead, floorInputRequest);
-            System.out.println("Scheduler Status: " + currentState.toString());
-
-            setCurrentState(SchedulerState.IDLE);
-
-            //retrieves elevator status
-//            Notification notification = elevatorsNotifyWrite.get();
-            Notification notification = getMessageInBuffer(elevatorsNotifyWrite);
-            setCurrentState(SchedulerState.PROCESSING_REQUEST);
-            System.out.println("Scheduler Status: " + currentState.toString());
-
-
-            Notification command;
-            if(Objects.equals(notification.getState(), "IDLE")) {
-                boolean reachedDestination = false;
-                int destinationFloor = floorInputRequest.getCarButton();
-                while(!reachedDestination) {
-                    if (notification.getCurrFloor() > destinationFloor) {
-                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "DOWN", notification.getCurrFloor());
-                    } else if (notification.getCurrFloor() < destinationFloor) {
-                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "UP", notification.getCurrFloor());
-                    } else { // if currFloor == destinationFloor
-                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "DOORS_OPEN", null, notification.getCurrFloor());
-                        reachedDestination = true;
-                    }
-//                    elevatorsNotifyRead.put(command);
-                    putMessageInBuffer(elevatorsNotifyRead, command);
-                    setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
-                    System.out.println("Scheduler Status: " + currentState.toString());
-                    // Check for updates or new requests from the elevator before sending next command
-//                    notification = elevatorsNotifyWrite.get();
-                    notification = getMessageInBuffer(elevatorsNotifyWrite);
-                    setCurrentState(SchedulerState.PROCESSING_REQUEST);
-                    System.out.println("Scheduler Status: " + currentState.toString());
-                }
-            }
-//            Request elevatorOutputRequest = elevatorsRequestWrite.get(); // scheduler receives acknowledgement request from eleOut buffer
-            Request elevatorOutputRequest = getMessageInBuffer(elevatorsRequestWrite);
-//            floorsRead.put(elevatorOutputRequest); // scheduler sends the request from eleOut buffer to floorIn buffer
-            putMessageInBuffer(floorsRead, elevatorOutputRequest);
-            setCurrentState(SchedulerState.IDLE);
-            System.out.println("Scheduler Status: " + currentState.toString());
+//            // OLD CODE, KEEP FOR REFERENCE
+//            setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
+//            // Check for any incoming elevator requests or notifications before processing new floor requests
+//            System.out.println("Scheduler Status: " + currentState.toString());
+//            // Assuming no new elevator requests are found, proceed with floor request processing
+////            Request floorInputRequest = floorsWrite.get(); // receives request from floorOut Buffer
+//          //  Request floorInputRequest = getMessageInBuffer(floorsWrite);
+//            setCurrentState(SchedulerState.SELECTING_ELEVATOR);
+//
+//            System.out.println("Scheduler Status: " + currentState.toString());
+//            setCurrentState(SchedulerState.PROCESSING_REQUEST);
+////            elevatorsRequestRead.put(floorInputRequest);
+//            putMessageInBuffer(elevatorsRequestRead, floorInputRequest);
+//            System.out.println("Scheduler Status: " + currentState.toString());
+//
+//            setCurrentState(SchedulerState.IDLE);
+//
+//            //retrieves elevator status
+////            Notification notification = elevatorsNotifyWrite.get();
+//            Notification notification = getMessageInBuffer(elevatorsNotifyWrite);
+//            setCurrentState(SchedulerState.PROCESSING_REQUEST);
+//            System.out.println("Scheduler Status: " + currentState.toString());
+//
+//            Notification command;
+//            if(Objects.equals(notification.getState(), "IDLE")) {
+//                boolean reachedDestination = false;
+//                int destinationFloor = floorInputRequest.getCarButton();
+//                while(!reachedDestination) {
+//                    if (notification.getCurrFloor() > destinationFloor) {
+//                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "DOWN", notification.getCurrFloor());
+//                    } else if (notification.getCurrFloor() < destinationFloor) {
+//                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "MOVING", "UP", notification.getCurrFloor());
+//                    } else { // if currFloor == destinationFloor
+//                        command = new Notification(floorInputRequest.getTime(), notification.getElevatorId(), "DOORS_OPEN", null, notification.getCurrFloor());
+//                        reachedDestination = true;
+//                    }
+////                    elevatorsNotifyRead.put(command);
+//                    putMessageInBuffer(elevatorsNotifyRead, command);
+//                    setCurrentState(SchedulerState.CHECKING_ELEVATOR_REQUESTS);
+//                    System.out.println("Scheduler Status: " + currentState.toString());
+//                    // Check for updates or new requests from the elevator before sending next command
+////                    notification = elevatorsNotifyWrite.get();
+//                    notification = getMessageInBuffer(elevatorsNotifyWrite);
+//                    setCurrentState(SchedulerState.PROCESSING_REQUEST);
+//                    System.out.println("Scheduler Status: " + currentState.toString());
+//                }
+//            }
+////            Request elevatorOutputRequest = elevatorsRequestWrite.get(); // scheduler receives acknowledgement request from eleOut buffer
+//            Request elevatorOutputRequest = getMessageInBuffer(elevatorsRequestWrite);
+////            floorsRead.put(elevatorOutputRequest); // scheduler sends the request from eleOut buffer to floorIn buffer
+//            putMessageInBuffer(floorsRead, elevatorOutputRequest);
+//            setCurrentState(SchedulerState.IDLE);
+//            System.out.println("Scheduler Status: " + currentState.toString());
         }
-    }
+
+
+
 
     /**
      * This is used to get either a Request or Notification object from a buffer
      */
     private <T> T getMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer){ //TODO: make this work for multiple elevators
         try{
-            return buffer.get(0).get();
+            for(SharedDataInterface<T> dataInterface : buffer){
+                T message = dataInterface.get();
+                if(message != null){
+                    return message;
+                }
+            }
         } catch(RemoteException e){
             e.printStackTrace();
-            return null;
         }
+        return null;
     }
 
     /**
@@ -232,7 +281,9 @@ public class Scheduler implements Runnable {
      */
     private <T> void putMessageInBuffer(ArrayList<SharedDataInterface<T>> buffer, T message){ //TODO: make this work for multiple elevators
         try{
-            buffer.get(0).put(message);
+            for(SharedDataInterface<T> dataInterface : buffer){
+                dataInterface.put(message);
+            }
         } catch(RemoteException e){
             e.printStackTrace();
         }

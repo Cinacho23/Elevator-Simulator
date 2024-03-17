@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.rmi.RemoteException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,7 +41,7 @@ public class Floor implements Runnable{
         catch (Exception e)
         {
             e.printStackTrace();
-            System.exit(1);
+         //   System.exit(1);
         }
     }
 
@@ -92,7 +93,7 @@ public class Floor implements Runnable{
         catch(Exception e)
         {
             System.out.println("Input Error, check input file");
-            System.exit(1);
+         //   System.exit(1);
         }
 
         // Should not reach this point, including for compiler
@@ -134,7 +135,7 @@ public class Floor implements Runnable{
         {
             e.printStackTrace();
             System.out.println("Initial connection failed to establish in thread " + Thread.currentThread().getName());
-            System.exit(1);
+         //   System.exit(1);
         }
 
 
@@ -168,25 +169,30 @@ public class Floor implements Runnable{
 
 
 //        Continuously check for input that is sent from Scheduler
-//        while(true) {
-//            Retrieve request from Scheduler from floorIn buffer
-//
-//            Request response = readBuffer.get();
-//            //Only testing for communication between threads
-//            //Show that the program can pass the data back and forth
-//            if(response != null){
-//                if (response.getFloor() == 0){
-//                    System.out.println("End reached");
-//                }
-//                else {
-//                    System.out.println("Scheduler Request: " + response);
-//                }
-//            }
-//
-//            try {
-//                //delay between iterations
-//                Thread.sleep(1000);
-//            } catch (InterruptedException e) {}
-//        }
+        while(true) {
+       //     Retrieve request from Scheduler from floorIn buffer
+
+            Request response;
+            try {
+                response = readBuffer.get();
+            } catch (RemoteException e) {
+                throw new RuntimeException(e);
+            }
+            //Only testing for communication between threads
+            //Show that the program can pass the data back and forth
+            if(response != null){
+                if (response.getFloor() == 0){
+                    System.out.println("End reached");
+                }
+                else {
+                    System.out.println("Scheduler Request: " + response);
+                }
+            }
+
+            try {
+                //delay between iterations
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {}
+        }
     }
 }
