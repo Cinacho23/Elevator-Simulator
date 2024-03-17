@@ -2,7 +2,7 @@
 
 <ins>Iteration 3</ins>
 
-Alan Tang 101182160 Responsible for implementing UDP to start programs separately and connect sockets with a changeable number of floors/elevators.
+Alan Tang 101182160 Responsible for implementing UDP to start programs separately and connect sockets with a changeable number of floors/elevators. Updating Scheduler State Machine Diagram
 
 Anand Balaram 101217776 Responsible for implementing RPC to connect Elevators, Floors and Scheduler. Worked on part of Scheduler logic
 
