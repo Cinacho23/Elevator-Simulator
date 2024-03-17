@@ -6,6 +6,8 @@ Alan Tang 101182160 Responsible for implementing UDP to start programs separatel
 
 Anand Balaram 101217776 Responsible for implementing RPC to connect Elevators, Floors and Scheduler
 
+Antonio Cinotti Ballarte 101181965 Responsible for implementing the put/get buffer helper methods, implemented parts of scheduling logic and communication
+
 To run the program:
 
 First run Scheduler
