@@ -9,6 +9,7 @@ Anand Balaram 101217776 Responsible for implementing RPC to connect Elevators, F
 Antonio Cinotti Ballarte 101181965 Responsible for implementing the put/get buffer helper methods, implemented parts of scheduling logic and communication
 
 Raaghavan Pushpanathan 101117063 Responsible for updating diagrams
+aziz hamad 101232108 resposible for all the Junit testings
 
 To run the program:
 
