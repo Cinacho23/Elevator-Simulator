@@ -14,25 +14,24 @@ public class Elevator implements Runnable {
     /**
      * Enum representing the states of the elevator.
      */
-    private enum ElevatorState{
+    public enum ELEVATOR_STATE{
         IDLE,
-        DOORS_OPEN,
-        MOVING
+        MOVE_UP,
+        MOVE_DOWN,
+        STOP,
+        LOADING,
+        DOORS_CLOSED
     }
-    private ElevatorState currentState;
+    private ELEVATOR_STATE currentState;
     private static final long ELEVATOR_AVG_LOAD_CLOSE_TIME = 10900; // Base time in milliseconds (10.9 seconds)
     private static final long LOAD_VARIANCE = 353; // +/- 0.353
     private static final long TRAVEL_ONE_FLOOR_AVG_TIME = 8627; // Base time in milliseconds (8.627 seconds)
     private static final long TRAVEL_VARIANCE = 344; // +/- 0.344
-    private long loadCloseTime; // the avg load/close time +/- the variance
-    private long travelTime;
-    private final SharedDataInterface<Request> readBuffer, writeBuffer;
-    private final SharedDataInterface<Notification> notifyRead, notifyWrite;
+    private static int elevatorMessages = 0;
+    private final SharedDataInterface<Notification> notifyIn, notifyOut; // communication between Scheduler and Elevator. In reads from Scheduler, out sends to Scheduler
     private int currentFloor;
-    private boolean running;
-    private int elevatorId;
-    private String direction;
-    DatagramSocket socket; // will send/receive to scheduler
+    private final int elevatorId;
+//    DatagramSocket socket; // will send/receive to scheduler
 
 
     /**
@@ -44,32 +43,179 @@ public class Elevator implements Runnable {
 //     * @param notifyWrite   The buffer to write notifications to the scheduler.
      * @param elevatorId    The unique identifier for this elevator.
      */
-    public Elevator(SharedDataInterface<Request> read, SharedDataInterface<Request> write, SharedDataInterface<Notification> notifyRead, SharedDataInterface<Notification> notifyWrite, int elevatorId) {
-        this.readBuffer = read;
-        this.writeBuffer = write;
-        this.notifyRead = notifyRead;
-        this.notifyWrite = notifyWrite;
-        // buffers might be removed in the future
-
+    public Elevator(int elevatorId, SharedDataInterface<Notification> notifyIn, SharedDataInterface<Notification> notifyOut) {
         this.elevatorId = elevatorId;
-        this.currentFloor = 1; // Assuming 1 is main floor
-        this.currentState = ElevatorState.IDLE;
-        this.running = true;
-        this.direction = null;
+        this.notifyIn = notifyIn;               // reads from Scheduler
+        this.notifyOut = notifyOut;             // output to Scheduler
 
-        // socket creation
-        try
+        this.currentFloor = 1;                  // Assuming 1 is main floor
+        this.currentState = ELEVATOR_STATE.IDLE; // Initialize state as idle
+    }
+
+    @Override
+    public void run() {
+
+        while (true)
         {
-            // create a socket directly connected to the scheduler's receive port
-            socket = new DatagramSocket();
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            System.exit(1);
+            // Receive notification from Scheduler
+            if (!notifyIn.isEmpty())
+            {
+                System.out.println(elevatorId + ": Notification found, retrieving...");
+                Notification messageIn = getNotification();
+
+                // confirm that messageIn was set
+                if (messageIn == null)
+                {
+                    System.out.printf("ERROR: Elevator %d Failed to retrieve notification\n", elevatorId);
+                    continue;
+                }
+
+                System.out.println("Notification received, processing...");
+
+                setState(messageIn.getState());
+            }
+
+            // update the elevator according to whatever the current state is
+            processState();
         }
     }
 
+    // run the elevator according to its current state
+    private void processState()
+    {
+        switch(currentState)
+        {
+            case STOP:
+                // received a stop notification from the scheduler
+                // load elevator
+                setState(ELEVATOR_STATE.LOADING);
+                loadElevator(); // state is DOORS_CLOSED if this ran successfully
+
+                // notify the scheduler that the elevator has finished loading and closed its doors.
+                sendNotification();
+
+                break;
+            case MOVE_UP:
+            case MOVE_DOWN:
+                move(); // move according to the current direction
+                sendNotification(); // notify the scheduler after reaching a new floor
+                break;
+            case IDLE:
+                break;
+            default:
+                System.out.printf("Warning: processing state %s should not happen", currentState);
+        }
+    }
+
+    // Make the thread sleep to simulate the loading time
+    // Sleep time is average load/close time affected by variance
+    private void loadElevator()
+    {
+        long loadCloseVariance = ThreadLocalRandom.current().nextLong(-LOAD_VARIANCE, LOAD_VARIANCE + 1);
+        long loadCloseTime = ELEVATOR_AVG_LOAD_CLOSE_TIME + loadCloseVariance;
+            try {
+            System.out.println(LocalTime.now() + ": Loading elevators");
+            Thread.sleep(loadCloseTime);
+            setState(ELEVATOR_STATE.DOORS_CLOSED);
+            System.out.println("Finished loading, doors have closed");
+        } catch (Exception e) {
+            System.out.println("WARNING: Elevator loading was interrupted.");
+        }
+    }
+
+    // Create a Notification and store it into the notifyOut RMI
+    private void sendNotification()
+    {
+        elevatorMessages++;
+        // attempt to send 3 times
+        for (int i = 0; i < 3; i++)
+        {
+            try
+            {
+                Notification message = new Notification(LocalTime.now(), elevatorMessages, elevatorId, currentState, currentFloor);
+                notifyOut.put(message);
+
+                // if successfully sent, end the loop
+                return;
+            }
+            catch (Exception e)
+            {
+                System.out.println("Error when sending notification, retrying...");
+            }
+        }
+        System.out.println("WARNING: failed to send notification");
+    }
+
+    // attempt to retrieve a notification from the notifyIn RMI
+    private Notification getNotification()
+    {
+        Notification messageIn = null;
+        for (int i = 0; i < 3; i++)
+        {
+            try
+            {
+                messageIn = notifyIn.get();
+                break;
+            }
+            catch (Exception e)
+            {
+                System.out.println("Issue retrieving notification");
+            }
+        }
+        return messageIn;
+    }
+
+    private void setState(ELEVATOR_STATE state)
+    {
+        currentState = state;
+    }
+
+    private void move()
+    {
+        // determine direction from state
+        int movement = 0;
+        switch (currentState)
+        {
+            case MOVE_UP:
+                movement = 1;
+                break;
+            case MOVE_DOWN:
+                movement = -1;
+                break;
+            default:
+                System.out.println("ERROR: INVALID STATE FOR FUNCTION move()");
+        }
+
+        // get moving time and sleep to simulate moving
+        long travelVariance = ThreadLocalRandom.current().nextLong(-TRAVEL_VARIANCE, TRAVEL_VARIANCE+1);
+        long travelTime = TRAVEL_ONE_FLOOR_AVG_TIME +travelVariance;
+
+        // try 3 times
+        for (int i = 0; i < 3; i++)
+        {
+            try{
+                System.out.printf("%s Elevator %d: Moving to next floor...\n", LocalTime.now(), elevatorId);
+                Thread.sleep(travelTime);
+                currentFloor += movement;
+                break; // exit loop after floor update
+            }
+            catch(Exception e){
+                System.out.println("ERROR: Elevator travel was interrupted.");
+                // potentially set state to indicate fault
+            }
+        }
+
+    }
+
+
+
+
+
+
+
+
+    // Not in use
+    /*
     // send a null packet to the scheduler
     // used to indicate all elevators have been connected
     public void sendNullPacket()
@@ -86,11 +232,14 @@ public class Elevator implements Runnable {
         }
     }
 
+     */
+
     /**
      * The main run loop for the elevator thread. Continuously processes incoming requests while the elevator is running.
      */
-    @Override
-    public void run() {
+
+        // not currently in use
+        /*
         // On launch, attempt to establish a connection with the scheduler
         try
         {
@@ -117,14 +266,20 @@ public class Elevator implements Runnable {
 
 
 
+
+
         while (running) {
             processRequests();
         }
-    }
+
+         */
+
+
     /**
      * Processes request from the scheduler, moving the elevator as necessary and updating the scheduler with
      * the elevator's status.
      */
+    /*
     private synchronized void processRequests() {
         Request request = null;
         try {
@@ -193,11 +348,15 @@ public class Elevator implements Runnable {
         }
         notifyAll();
     }
+
+
+     */
     /**
      * Sends an acknowledgment back to the scheduler indicating that the request has been processed.
      *
      * @param processedRequest The request that has been processed.
      */
+    /*
     private void sendAcknowledgment(Request processedRequest) {
         LocalTime receivedTime = processedRequest.getTime();
         long loadCloseTimeInSeconds = loadCloseTime / 1000;
@@ -211,11 +370,14 @@ public class Elevator implements Runnable {
         System.out.println("Elevator " + elevatorId + ": Processed request sent back to scheduler, acknowledgment complete.");
 
     }
+
+     */
     /**
      * Updates the current state of the elevator based on a notification from the scheduler.
      *
      * @param notification The notification containing the new state.
      */
+    /*
     private void updateCurrentState(Notification notification){
         switch(notification.getState()){
             case "MOVING":
@@ -228,5 +390,7 @@ public class Elevator implements Runnable {
                 this.currentState = ElevatorState.IDLE;
         }
     }
+
+     */
 
 }
