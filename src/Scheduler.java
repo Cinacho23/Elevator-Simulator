@@ -23,39 +23,41 @@ public class Scheduler implements Runnable {
         CHECKING_ELEVATOR_REQUESTS
     }
 
-    private final ArrayList<SharedDataInterface<Request>> floorsRead;
-    private final ArrayList<SharedDataInterface<Request>> floorsWrite;
-    private final ArrayList<SharedDataInterface<Request>> elevatorsRequestRead;
-    private final ArrayList<SharedDataInterface<Request>> elevatorsRequestWrite;
-    private final ArrayList<SharedDataInterface<Notification>> elevatorsNotifyRead;
-    private final ArrayList<SharedDataInterface<Notification>> elevatorsNotifyWrite;
+    private final SharedDataInterface<Request> floorsRead; // read inputs from the floors
+    private final ArrayList<SharedDataInterface<Request>> floorsWrite; // notify floors when an elevator arrives, one RMI per floor
+    private final SharedDataInterface<Notification> elevatorsRead; // read notifications from elevators
+    private final ArrayList<SharedDataInterface<Notification>> elevatorsWrite; // notify elevators what to do, one RMI per elevator
+
+
     private SchedulerState currentState;
 
+    // not currently using sockets
+    /*
     // Store sockets of floors/elevators in hashmap with key being the thread number
     private HashMap<Integer, Integer> floorSockets;
     private HashMap<Integer, Integer> elevatorSockets;
     public final static int RECEIVE_PORT = 1050;
     private DatagramSocket receiveSocket;
     private InetAddress floorAddress;
+     */
 
     /**
      * Constructor initializes the scheduler with communication buffers.
      *
      * @param floorsRead            Buffer for reading floor requests.
      * @param floorsWrite           Buffer for writing floor requests.
-     * @param elevatorsRequestRead  Buffer for reading elevator requests.
-     * @param elevatorsRequestWrite Buffer for writing elevator requests.
-     * @param elevatorsNotifyRead   Buffer for reading notifications.
-     * @param elevatorsNotifyWrite  Buffer for writing notifications.
+     * @param elevatorsRead         Buffer for reading elevator notifications.
+     * @param elevatorsWrite        Buffer for writing elevator notifications.
      */
-    public Scheduler(ArrayList<SharedDataInterface<Request>> floorsRead, ArrayList<SharedDataInterface<Request>> floorsWrite, ArrayList<SharedDataInterface<Request>> elevatorsRequestRead, ArrayList<SharedDataInterface<Request>> elevatorsRequestWrite, ArrayList<SharedDataInterface<Notification>> elevatorsNotifyRead, ArrayList<SharedDataInterface<Notification>> elevatorsNotifyWrite) {
+    public Scheduler(SharedDataInterface<Request> floorsRead, ArrayList<SharedDataInterface<Request>> floorsWrite, SharedDataInterface<Notification> elevatorsRead, ArrayList<SharedDataInterface<Notification>> elevatorsWrite) {
         this.floorsRead = floorsRead;
         this.floorsWrite = floorsWrite;
-        this.elevatorsRequestRead = elevatorsRequestRead;
-        this.elevatorsRequestWrite = elevatorsRequestWrite;
-        this.elevatorsNotifyRead = elevatorsNotifyRead;
-        this.elevatorsNotifyWrite = elevatorsNotifyWrite;
+        this.elevatorsRead = elevatorsRead;
+        this.elevatorsWrite = elevatorsWrite;
+
         this.currentState = SchedulerState.IDLE;
+
+        /*
         floorSockets = new HashMap<Integer, Integer>();
         elevatorSockets = new HashMap<Integer, Integer>();
 
@@ -65,12 +67,51 @@ public class Scheduler implements Runnable {
             e.printStackTrace();
             System.exit(1);
         }
+
+         */
     }
 
     /**
      * The main execution method for the scheduler, continuously processing requests and notifications.
      */
     public void run() {
+
+
+        // detect a request from floor
+        if (!floorsRead.isEmpty())
+        {
+            // there's a notification to read
+            // handle request
+        }
+
+
+        // detect a notification from elevator
+        if (!elevatorsRead.isEmpty())
+        {
+            Notification message = readNotification();
+        }
+    }
+
+    private Notification readNotification()
+    {
+        Notification messageIn = null;
+        for (int i = 0; i < 3; i++)
+        {
+            try
+            {
+                messageIn = elevatorsRead.get();
+                break;
+            }
+            catch (Exception e)
+            {
+                System.out.println("Issue retrieving notification");
+            }
+        }
+        return messageIn;
+    }
+
+        // not used
+        /*
         // initial connection, may need to refactor to fit into the state machine
         // alternatively, this as a state in the state machine diagram that will loop until moving on to idle
         int nullCounter = 0;
@@ -139,6 +180,10 @@ public class Scheduler implements Runnable {
         } catch (InterruptedException e) {
         }
 
+         */
+
+        // obsolete, we will send requests once we receive them
+        /*
         // assigns floor requests to elevators
         ArrayList<Request> floorsInputRequests = getAllMessagesInBuffer(floorsWrite);
         assignMessagesToElevators(floorsInputRequests);
@@ -188,7 +233,9 @@ public class Scheduler implements Runnable {
                 elevatorNum = 0;
             }
         }
-    }
+
+         */
+
 
         /*
         while (true) {
