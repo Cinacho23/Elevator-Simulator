@@ -18,6 +18,15 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
      */
     @Override
     public synchronized T get() throws RemoteException {
+        while (messages.isEmpty())
+        {
+            try
+            {
+                wait();
+            }catch (Exception e){return null;}
+        }
+
+        notifyAll();
         return messages.remove();
     }
 

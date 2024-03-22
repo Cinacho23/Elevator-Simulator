@@ -1,7 +1,7 @@
 import java.rmi.Naming;
 
 public class ElevatorStart {
-    public static final int NUM_ELEVATORS = 4;
+    public static final int NUM_ELEVATORS = 1;
 
 
     public static void main(String[] args)
@@ -13,11 +13,9 @@ public class ElevatorStart {
         for (int i = 0; i < n; i++)
         {
             try {
-                SharedDataInterface<Request> elevatorReadRequest = (SharedDataInterface<Request>) Naming.lookup("rmi://localhost/Elevator" + (i + 1) + "ReadRequest");
-                SharedDataInterface<Request> elevatorWriteRequest = (SharedDataInterface<Request>) Naming.lookup("rmi://localhost/Elevator" + (i + 1) + "WriteRequest");
-                SharedDataInterface<Notification> elevatorReadNotify = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/Elevator" + (i + 1) + "ReadNotify");
-                SharedDataInterface<Notification> elevatorWriteNotify = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/Elevator" + (i + 1) + "WriteNotify");
-                elevators[i] = new Elevator(elevatorReadRequest, elevatorWriteRequest, elevatorReadNotify, elevatorWriteNotify,i+1);
+                SharedDataInterface<Notification> notifyIn = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/SchedulerToElevator"+(i+1));
+                SharedDataInterface<Notification> notifyOut = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/ElevatorToScheduler");
+                elevators[i] = new Elevator(i+1, notifyIn, notifyOut);
                 Thread elevatorThread = new Thread(elevators[i], "Elevator " + (i+1));
                 elevatorThread.start();
                 System.out.println("Elevator "+ (i+1) + " created");
@@ -30,7 +28,7 @@ public class ElevatorStart {
             }catch (Exception e){}
         }
 
-        elevators[0].sendNullPacket(); // signal end of floor creation
+//        elevators[0].sendNullPacket(); // signal end of floor creation
     }
 
 }

@@ -54,32 +54,28 @@ public class Elevator implements Runnable {
 
     @Override
     public void run() {
-
         while (true)
         {
-            // Receive notification from Scheduler
-            if (!notifyIn.isEmpty())
+            System.out.printf("%d: waiting for notification\n", elevatorId);
+            Notification message = getNotification(); // will wait until notification is added
+            System.out.println(elevatorId + ": Notification found, retrieving...");
+
+            // confirm that message was set
+            if (message == null)
             {
-                System.out.println(elevatorId + ": Notification found, retrieving...");
-                Notification message = getNotification();
-
-                // confirm that message was set
-                if (message == null)
-                {
-                    System.out.printf("ERROR: Elevator %d Failed to retrieve notification\n", elevatorId);
-                    continue;
-                }
-
-                System.out.println("Notification received, processing...");
-                if (isDuplicate(message))
-                {
-                    System.out.println("Duplicate notification ignored");
-                    continue;
-                }
-                elevatorMessages++; // this was a valid message, increase number of messages exchanged
-                currentState = message.getState();
-                processState();
+                System.out.printf("ERROR: Elevator %d Failed to retrieve notification\n", elevatorId);
+                continue;
             }
+
+            System.out.println("Notification received, processing...");
+            if (isDuplicate(message))
+            {
+                System.out.println("Duplicate notification ignored");
+                continue;
+            }
+            elevatorMessages++; // this was a valid message, increase number of messages exchanged
+            currentState = message.getState();
+            processState();
         }
     }
 
@@ -106,12 +102,13 @@ public class Elevator implements Runnable {
             case MOVE_UP:
             case MOVE_DOWN:
                 move(); // move according to the current direction
+                System.out.println("done moving");
                 sendNotification(); // notify the scheduler after reaching a new floor
                 break;
             case IDLE:
                 break;
             default:
-                System.out.printf("Warning: processing state %s should not happen", currentState);
+                System.out.printf("Warning: processing state %s should not happen\n", currentState);
         }
     }
 
@@ -143,6 +140,8 @@ public class Elevator implements Runnable {
             try
             {
                 Notification message = new Notification(LocalTime.now(), elevatorMessages, elevatorId, currentState, currentFloor);
+                System.out.printf("Sending Notification: ");
+                printNotification(message);
                 notifyOut.put(message);
 
                 // if successfully sent, end the loop
@@ -167,6 +166,8 @@ public class Elevator implements Runnable {
             try
             {
                 message = notifyIn.get();
+                System.out.printf("Notification Received: ");
+                printNotification(message);
                 break;
             }
             catch (Exception e)
@@ -202,10 +203,8 @@ public class Elevator implements Runnable {
         {
             try{
                 System.out.printf("%s Elevator %d: Moving to next floor...\n", LocalTime.now(), elevatorId);
-                Thread.sleep(travelTime-1000);
+                Thread.sleep(travelTime);
                 currentFloor += movement;
-                sendNotification(); // send notification as we approach, also allows time for scheduler to respond
-                Thread.sleep(1000); // sleep the remaining duration
                 break; // exit loop after floor update
             }
             catch(Exception e){
@@ -213,9 +212,13 @@ public class Elevator implements Runnable {
                 // potentially set state to indicate fault
             }
         }
-
     }
 
+    public void printNotification(Notification n)
+    {
+        System.out.printf("Notification %d, Elevator %d, Floor %d, state %s\n", n.getNotificationId(), n.getElevatorId(), n.getFloor(), n.getState());
+        System.out.println(); // extra spacing for readability
+    }
 
 
 
