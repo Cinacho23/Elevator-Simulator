@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.net.*;
@@ -20,7 +21,7 @@ public class Scheduler implements Runnable {
         IDLE,
         PROCESSING_REQUEST,
         SELECTING_ELEVATOR,
-        CHECKING_ELEVATOR_REQUESTS
+        PROCESSING_NOTIFICATION
     }
 
     private final SharedDataInterface<Request> floorsRead; // read inputs from the floors
@@ -28,8 +29,8 @@ public class Scheduler implements Runnable {
     private final SharedDataInterface<Notification> elevatorsRead; // read notifications from elevators
     private final ArrayList<SharedDataInterface<Notification>> elevatorsWrite; // notify elevators what to do, one RMI per elevator
 
-
     private SchedulerState currentState;
+    private static int elevatorMessages = 0;
 
     // not currently using sockets
     /*
@@ -75,31 +76,106 @@ public class Scheduler implements Runnable {
      * The main execution method for the scheduler, continuously processing requests and notifications.
      */
     public void run() {
-
-
-        // detect a request from floor
-        if (!floorsRead.isEmpty())
+        while (true)
         {
-            // there's a notification to read
-            // handle request
-        }
+            // detect a request from floor
+            if (!floorsRead.isEmpty())
+            {
+                // there's a notification to read
+                // handle request
+            }
 
 
-        // detect a notification from elevator
-        if (!elevatorsRead.isEmpty())
-        {
-            Notification message = readNotification();
+            // detect a notification from elevator
+            if (!elevatorsRead.isEmpty())
+            {
+                System.out.println(LocalTime.now() + " Retrieving notification from elevators...");
+                Notification message = readNotification();
+
+                if (message == null)
+                {
+                    System.out.println("WARNING: Unsuccessful notification retrieval");
+                    continue;
+                }
+
+                if (isDuplicate(message))
+                {
+                    System.out.println("Duplicate notification ignored");
+                    continue;
+                }
+
+                // this was a new valid message, increment the number of messages exchanged
+                elevatorMessages++;
+                setCurrentState(SchedulerState.PROCESSING_NOTIFICATION);
+                System.out.printf("Processing notification from elevator %d\n", message.getElevatorId());
+
+                handleNotification(message);
+            }
         }
     }
 
+
+    // takes in a Notification as a parameter and processes it
+    // the outcomes are dependent on the specific elevator, its state, and next destinations
+    private void handleNotification(Notification message)
+    {
+        switch (message.getState())
+        {
+            case MOVE_UP:
+            case MOVE_DOWN:
+                // check that the elevator needs to stop.
+                if(isDestination(message.getElevatorId(), message.getFloor()))
+                {
+                    // Confirmed this is a destination for the elevator, send a notification to stop
+                    // Elevator's response will be handled in the next iteration
+                    sendNotification(message.getElevatorId(), Elevator.ELEVATOR_STATE.STOP);
+                }
+
+            case DOORS_CLOSED:
+                // TODO: remove current floor from the elevator's list of destinations
+
+                // check that the elevator has more destinations
+                if (hasDestinations(message.getElevatorId()))
+                {
+                    // either retrieve from storage or calculate direction
+                    Elevator.ELEVATOR_STATE direction = Elevator.ELEVATOR_STATE.MOVE_DOWN; // MOVE_UP to be replaced
+                    sendNotification(message.getElevatorId(), direction);
+                }
+                else
+                {
+                    // No more destinations. Elevator can remain idle on its floor
+                    sendNotification(message.getElevatorId(), Elevator.ELEVATOR_STATE.IDLE);
+                }
+                break;
+            default:
+                System.out.printf("%s: WARNING: Unexpected state %s from Elevator %d\n", LocalTime.now(), message.getState(), message.getElevatorId());
+        }
+    }
+
+    // TODO: determine if the elevator is meant to stop on the specified floor
+    private boolean isDestination(int elevatorId, int floor)
+    {
+        // temporarily use this until we are storing the floors
+        return floor == 4;
+    }
+
+    // TODO: determine if the elevator has remaining destinations after it has stopped
+    private boolean hasDestinations(int elevatorId)
+    {
+        return false;
+    }
+
+
+    // retrieves the next notification from elevatorRead RMI
+    // returns null if the RMI get function fails
     private Notification readNotification()
     {
-        Notification messageIn = null;
+        Notification message = null;
         for (int i = 0; i < 3; i++)
         {
             try
             {
-                messageIn = elevatorsRead.get();
+                message = elevatorsRead.get();
                 break;
             }
             catch (Exception e)
@@ -107,7 +183,42 @@ public class Scheduler implements Runnable {
                 System.out.println("Issue retrieving notification");
             }
         }
-        return messageIn;
+        return message;
+    }
+
+    // Creates a new notification and sends it to the elevator
+    // may update in the future with a floor to light up lamps
+    // returns true on success, false if failed to send
+    private boolean sendNotification(int elevatorId, Elevator.ELEVATOR_STATE state)
+    {
+        // increment the number of messages sent to elevators so far
+        elevatorMessages++;
+
+        // attempt to send 3 times
+        for (int i = 0; i < 3; i++)
+        {
+            try
+            {
+                Notification message = new Notification(LocalTime.now(), elevatorMessages, elevatorId, state, 0); // not currently reading floor value in elevator
+                elevatorsWrite.get(elevatorId).put(message);
+
+                // if successfully sent, end the loop
+                return true;
+            }
+            catch (Exception e)
+            {
+                System.out.println("Error when sending notification, retrying...");
+            }
+        }
+        System.out.println("WARNING: failed to send notification");
+        elevatorMessages--; // reverse the message increment as the message was not sent
+        return false;
+    }
+
+    // checks that this elevator notification has not been read yet
+    private boolean isDuplicate(Notification message)
+    {
+        return message.getNotificationId() < elevatorMessages;
     }
 
         // not used

@@ -29,6 +29,9 @@ public class Notification implements Serializable {
     }
 
     // Getters for the notification attributes.
+    public int getNotificationId() {
+        return notificationId;
+    }
     public LocalTime getTime(){
         return time;
     }

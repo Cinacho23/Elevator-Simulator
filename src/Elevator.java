@@ -61,25 +61,32 @@ public class Elevator implements Runnable {
             if (!notifyIn.isEmpty())
             {
                 System.out.println(elevatorId + ": Notification found, retrieving...");
-                Notification messageIn = getNotification();
+                Notification message = getNotification();
 
-                // confirm that messageIn was set
-                if (messageIn == null)
+                // confirm that message was set
+                if (message == null)
                 {
                     System.out.printf("ERROR: Elevator %d Failed to retrieve notification\n", elevatorId);
                     continue;
                 }
 
                 System.out.println("Notification received, processing...");
-
-                setState(messageIn.getState());
+                if (isDuplicate(message))
+                {
+                    System.out.println("Duplicate notification ignored");
+                    continue;
+                }
+                elevatorMessages++; // this was a valid message, increase number of messages exchanged
+                currentState = message.getState();
+                processState();
             }
-
-            // update the elevator according to whatever the current state is
-            processState();
         }
     }
 
+    private boolean isDuplicate(Notification message)
+    {
+        return message.getNotificationId() < elevatorMessages;
+    }
     // run the elevator according to its current state
     private void processState()
     {
@@ -88,12 +95,11 @@ public class Elevator implements Runnable {
             case STOP:
                 // received a stop notification from the scheduler
                 // load elevator
-                setState(ELEVATOR_STATE.LOADING);
-                loadElevator(); // state is DOORS_CLOSED if this ran successfully
+                currentState = ELEVATOR_STATE.LOADING;
+                loadElevator();
 
-                // notify the scheduler that the elevator has finished loading and closed its doors.
+                // DOORS_CLOSED state is reached by the loadElevator() function
                 sendNotification();
-
                 break;
             case MOVE_UP:
             case MOVE_DOWN:
@@ -114,9 +120,11 @@ public class Elevator implements Runnable {
         long loadCloseVariance = ThreadLocalRandom.current().nextLong(-LOAD_VARIANCE, LOAD_VARIANCE + 1);
         long loadCloseTime = ELEVATOR_AVG_LOAD_CLOSE_TIME + loadCloseVariance;
             try {
-            System.out.println(LocalTime.now() + ": Loading elevators");
+            System.out.printf("%s: Elevator %d Loading elevators\n",LocalTime.now(), elevatorId);
             Thread.sleep(loadCloseTime);
-            setState(ELEVATOR_STATE.DOORS_CLOSED);
+
+            // update state, loading time has passed
+            currentState = ELEVATOR_STATE.DOORS_CLOSED;
             System.out.println("Finished loading, doors have closed");
         } catch (Exception e) {
             System.out.println("WARNING: Elevator loading was interrupted.");
@@ -124,7 +132,7 @@ public class Elevator implements Runnable {
     }
 
     // Create a Notification and store it into the notifyOut RMI
-    private void sendNotification()
+    private boolean sendNotification()
     {
         elevatorMessages++;
         // attempt to send 3 times
@@ -136,7 +144,7 @@ public class Elevator implements Runnable {
                 notifyOut.put(message);
 
                 // if successfully sent, end the loop
-                return;
+                return true;
             }
             catch (Exception e)
             {
@@ -144,17 +152,19 @@ public class Elevator implements Runnable {
             }
         }
         System.out.println("WARNING: failed to send notification");
+        elevatorMessages--; // revert the messages increment as the message was not sent
+        return false;
     }
 
     // attempt to retrieve a notification from the notifyIn RMI
     private Notification getNotification()
     {
-        Notification messageIn = null;
+        Notification message = null;
         for (int i = 0; i < 3; i++)
         {
             try
             {
-                messageIn = notifyIn.get();
+                message = notifyIn.get();
                 break;
             }
             catch (Exception e)
@@ -162,12 +172,7 @@ public class Elevator implements Runnable {
                 System.out.println("Issue retrieving notification");
             }
         }
-        return messageIn;
-    }
-
-    private void setState(ELEVATOR_STATE state)
-    {
-        currentState = state;
+        return message;
     }
 
     private void move()
@@ -195,8 +200,10 @@ public class Elevator implements Runnable {
         {
             try{
                 System.out.printf("%s Elevator %d: Moving to next floor...\n", LocalTime.now(), elevatorId);
-                Thread.sleep(travelTime);
+                Thread.sleep(travelTime-1000);
                 currentFloor += movement;
+                sendNotification(); // send notification as we approach, also allows time for scheduler to respond
+                Thread.sleep(1000); // sleep the remaining duration
                 break; // exit loop after floor update
             }
             catch(Exception e){
