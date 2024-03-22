@@ -132,6 +132,7 @@ public class Scheduler implements Runnable {
                 }
 
             case DOORS_CLOSED:
+                // This state also serves as confirmation that the elevator has stopped
                 // TODO: remove current floor from the elevator's list of destinations
 
                 // check that the elevator has more destinations

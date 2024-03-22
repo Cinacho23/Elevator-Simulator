@@ -99,6 +99,8 @@ public class Elevator implements Runnable {
                 loadElevator();
 
                 // DOORS_CLOSED state is reached by the loadElevator() function
+                // indicate that the elevator is ready to move if it has more destinations
+                // does not want to be idle until the scheduler confirms it's finished
                 sendNotification();
                 break;
             case MOVE_UP:
