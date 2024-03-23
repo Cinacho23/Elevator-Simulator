@@ -6,44 +6,47 @@ import java.time.LocalTime;
  * of the notification, the elevator ID, its state, direction, and current floor.
  */
 public class Notification implements Serializable {
+    private int notificationId;
     private LocalTime time;
     private int elevatorId;
-    private String state;
-    private String direction;
-    int currFloor;
+
+    private Elevator.ElevatorState state;
+
+    int floor;
 
     /**
      * Constructs a new Notification with specified details.
      * @param time The time of the notification.
+     * @param notificationId The messageId to identify duplicates/
      * @param elevatorId The ID of the elevator.
-     * @param state The state of the elevator.
-     * @param direction The direction of the elevator's movement.
-     * @param currFloor The current floor of the elevator.
+     * @param floor The floor of the elevator.
      */
-    public Notification(LocalTime time, int elevatorId, String state, String direction, int currFloor){
+    public Notification(LocalTime time, int notificationId, int elevatorId, Elevator.ElevatorState state, int floor){
         this.time = time;
+        this.notificationId = notificationId;
         this.elevatorId = elevatorId;
         this.state = state;
-        this.direction = direction;
-        this.currFloor = currFloor;
+        this.floor = floor;
     }
 
     // Getters for the notification attributes.
+    public int getNotificationId() {
+        return notificationId;
+    }
     public LocalTime getTime(){
         return time;
     }
     public int getElevatorId(){
         return elevatorId;
     }
-    public String getState(){
-        return state;
+
+    public Elevator.ElevatorState getState(){
+        return this.state;
     }
-    public String getDirection(){
-        return direction;
+    public int getFloor(){
+        return floor;
     }
-    public int getCurrFloor(){
-        return currFloor;
-    }
+
     /**
      * Returns a string representation of the notification.
      * @return A formatted string with the notification's details.
@@ -51,20 +54,22 @@ public class Notification implements Serializable {
     @Override
     public String toString()
     {
-        return String.format("Time: %s, elevatorId: %d, state: %s, direction: %s, currFloor: %d", time.toString(), elevatorId, state, direction, currFloor);
+        return String.format("Time: %s, notificationId: %d, elevatorId: %d, state: %s, floor: %d", LocalTime.now(), notificationId, elevatorId, floor);
     }
-    public static Notification fromString(String str) {
-        // Split the string into parts based on the commas
-        String[] parts = str.split(", ");
 
-        // Extract values from the parts
-        LocalTime time = LocalTime.parse(parts[0].split(": ")[1]);
-        int elevatorId = Integer.parseInt(parts[1].split(": ")[1]);
-        String state = parts[2].split(": ")[1];
-        String direction = parts[3].split(": ")[1];
-        int currFloor = Integer.parseInt(parts[4].split(": ")[1]);
 
-        // Create and return a new Notification object
-        return new Notification(time, elevatorId, state, direction, currFloor);
-    }
+//    public static Notification fromString(String str) {
+//        // Split the string into parts based on the commas
+//        String[] parts = str.split(", ");
+//
+//        // Extract values from the parts
+//        LocalTime time = LocalTime.parse(parts[0].split(": ")[1]);
+//        int elevatorId = Integer.parseInt(parts[1].split(": ")[1]);
+//        String state = parts[2].split(": ")[1];
+//        String direction = parts[3].split(": ")[1];
+//        int currFloor = Integer.parseInt(parts[4].split(": ")[1]);
+//
+//        // Create and return a new Notification object
+//        return new Notification(time, elevatorId, state, direction, currFloor);
+//    }
 }
