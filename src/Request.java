@@ -8,20 +8,20 @@ import java.time.LocalTime;
 public class Request implements Serializable {
     private LocalTime time;
     private int floor;
-    private boolean floorButton; // false to go down, true to go up
+    private boolean direction; // false to go down, true to go up
     private int carButton; // destination floor
 
     /**
      * Constructs a new Request with specified time, floor, direction, and destination floor.
      * @param time The time the request was made.
      * @param floor The floor number from which the request was made.
-     * @param floorButton The direction of the request (false for down, true for up).
+     * @param direction The direction of the request (false for down, true for up).
      * @param carButton The destination floor requested inside the elevator car.
      */
-    public Request(LocalTime time, int floor, boolean floorButton, int carButton){
+    public Request(LocalTime time, int floor, boolean direction, int carButton){
         this.time = time;
         this.floor = floor;
-        this.floorButton = floorButton;
+        this.direction = direction;
         this.carButton = carButton;
     }
     // Getters for accessing the properties of the request.
@@ -29,7 +29,7 @@ public class Request implements Serializable {
         return time;
     }
     public int getFloor() { return floor; }
-    public boolean isFloorButton() { return floorButton; }
+    public boolean getDirection() { return direction; }
     public int getCarButton() { return carButton; }
 
     /**
