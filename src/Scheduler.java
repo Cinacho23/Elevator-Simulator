@@ -71,6 +71,7 @@ public class Scheduler implements Runnable{
         for(SharedDataInterface<Notification> nb : elevatorsRead){
             try{
                 n = nb.get();
+                elevatorDestinations.put(n.getElevatorId(), request.get(n.getElevatorId()).getCarButton());
                 if(n.getState().equals(Elevator.ElevatorState.MOVE_UP) && request.get(n.getElevatorId()).getDirection() && n.getFloor() < request.get(n.getElevatorId()).getFloor()){ // if elevator is moving up, the request requires an elevator moving up, and the current floor is less than the requested floor
                     nb.put(new Notification(LocalTime.now(), notificationIdCounter, n.getElevatorId(), Elevator.ElevatorState.MOVE_UP, request.get(n.getElevatorId()).getFloor())); // select the elevator
                     break;
