@@ -1,15 +1,15 @@
 import java.rmi.RemoteException;
 import java.rmi.server.UnicastRemoteObject;
-import java.util.ArrayList;
+import java.util.LinkedList;
 
 public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataInterface<T> {
-    private final ArrayList<T> messages;
+    private final LinkedList<T> messages; // implement as a queue
 
     /**
      * Constructor initializes the buffer.
      */
     public MessageBuffer() throws RemoteException {
-        messages = new ArrayList<>();
+        messages = new LinkedList<>();
     }
     /**
      * Retrieves and removes the oldest request from the buffer, waiting if no requests are available.
@@ -17,14 +17,7 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
      */
     @Override
     public synchronized T get() throws RemoteException {
-        while (messages.isEmpty()){
-            try {
-                wait();
-            } catch (InterruptedException e) {e.printStackTrace();}
-        }
-        T returnedRequest = messages.remove(0);
-        notifyAll();
-        return returnedRequest;
+        return messages.remove();
     }
 
     /**
@@ -40,5 +33,10 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
     @Override
     public int size(){
         return messages.size();
+    }
+
+
+    public boolean isEmpty(){
+        return messages.isEmpty();
     }
 }
