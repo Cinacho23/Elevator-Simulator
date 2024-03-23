@@ -39,14 +39,14 @@ public class Request implements Serializable {
     @Override
     public String toString()
     {
-        String direction;
-        if(floorButton){
-            direction = "Up";
+        String directionStr;
+        if(direction){
+            directionStr = "Up";
         }
         else{
-            direction = "Down";
+            directionStr = "Down";
         }
-        return String.format("Date: %s, Floor: %s, Floor Button: %s, Car Button: %s", time, floor, direction, carButton);
+        return String.format("Date: %s, Floor: %s, Floor Button: %s, Car Button: %s", time, floor, directionStr, carButton);
     }
     public static Request fromString(String str) {
         // Split the string into parts based on the commas
