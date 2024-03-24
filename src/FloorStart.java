@@ -4,7 +4,7 @@ import java.util.Scanner;
 import java.util.ArrayList;
 public class FloorStart{
 
-    public static final int NUM_FLOORS = 5;
+    public static final int NUM_FLOORS = 22;
 
     public static void main(String[] args)
     {
@@ -23,13 +23,62 @@ public class FloorStart{
         }
         catch(Exception e)
         {
-//            System.out.println("File not found");
-//            System.exit(1);
+            e.printStackTrace();
         }
 
+        // Create the floors
+        Floor[] floors = new Floor[NUM_FLOORS];
+        for(int i = 0; i < NUM_FLOORS; i++){
+            try{
+                SharedDataInterface<Request> floorRead = (SharedDataInterface<Request>) Naming.lookup("rmi://localhost/Floor" + (i + 1) + "ReadRequest");
+                SharedDataInterface<Request> floorWrite = (SharedDataInterface<Request>) Naming.lookup("rmi://localhost/Floor" + (i + 1) + "WriteRequest");
+                floors[i] = new Floor(floorRead, floorWrite, i);
+            } catch(Exception e){
+                e.printStackTrace();
+            }
 
-        // Dynamically create floors. Send null packet once finished
-        int n = NUM_FLOORS;
+
+            Thread floorThread = new Thread(floors[i], "Floor " + i);
+
+            floorThread.start();
+            System.out.println("Floor " + i + " running");
+            try{
+                Thread.sleep(100);
+            } catch(Exception e){}
+
+        }
+         System.out.println("All floors created");
+
+        LocalTime clock = LocalTime.parse("00:00:00.0");
+        //start the clock
+        while(true){
+            for(String input : inputs){
+                LocalTime requestTime = LocalTime.parse(input.substring(0,10));
+                if(clock.equals(requestTime)){ // check if the time equals the request time
+                    String floor = input.substring(11,12);
+                    for(int i = 0; i < NUM_FLOORS; i++){
+                        if(Integer.parseInt(floor) == floors[i].getFloorNum()){ // checks the requests pickup floor with each floor
+                            floors[i].addInput(input);
+                            System.out.println("Floor: " + floors[i].getFloorNum() + " received input: " + input);
+                        }
+                    }
+                }
+            }
+
+            //pass the time by 1 second
+            clock = clock.plusSeconds(1);
+            try{
+                Thread.sleep(1000);
+            } catch (Exception e){}
+        }
+    }
+
+}
+
+
+
+        // old version
+/*        int n = NUM_FLOORS;
         Floor[] floors = new Floor[n];
         for (int i = 0; i < n; i++)
         {
@@ -47,10 +96,7 @@ public class FloorStart{
                 }
             }
 
-
-        }
-
-        // floor threads need to be started AFTER input set, otherwise it won't read the input for some reason.
+            // floor threads need to be started AFTER input set, otherwise it won't read the input for some reason.
         for(int i = 0; i < n; i++){
             Thread floorThread = new Thread(floors[i], "Floor " + i);
 
@@ -66,6 +112,6 @@ public class FloorStart{
         System.out.println("Sending null packet");
         floors[0].sendNullPacket(); // signal end of floor creation
 
-    }
 
-}
+
+        }*/
