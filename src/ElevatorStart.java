@@ -6,8 +6,26 @@ public class ElevatorStart {
 
     public static void main(String[] args)
     {
+        Elevator[] elevators = new Elevator[NUM_ELEVATORS];
+        for(int i = 0; i< NUM_ELEVATORS; i++){
+            try{
+                SharedDataInterface<Notification> elevatorReadRequest = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/Elevator" + (i + 1) + "ReadRequest");
+                SharedDataInterface<Notification> elevatorWriteRequest = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/Elevator" + (i + 1) + "WriteRequest");
+                elevators[i] = new Elevator(elevatorReadRequest, elevatorWriteRequest,i+1);
+                Thread elevatorThread = new Thread(elevators[i], "Elevator " + (i+1));
+                elevatorThread.start();
+                System.out.println("Elevator "+ (i+1) + " created");
+            } catch(Exception e){
+                e.printStackTrace();
+            }
+        }
+        
+    }
 
-        // Dynamically create Elevators. Send null packet once finished
+}
+
+/*
+// Dynamically create Elevators. Send null packet once finished
         int n = NUM_ELEVATORS;
         Elevator[] elevators = new Elevator[n];
         for (int i = 0; i < n; i++)
@@ -31,6 +49,4 @@ public class ElevatorStart {
         }
 
         elevators[0].sendNullPacket(); // signal end of floor creation
-    }
-
-}
+*/
