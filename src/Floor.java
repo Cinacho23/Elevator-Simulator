@@ -16,35 +16,32 @@ import java.util.Date;
 public class Floor implements Runnable{
     private ArrayList<String> inputs;
     private int floorNum;
-  //  private boolean allConnectionsMade;
-//    DatagramSocket socket; // will send/receive to scheduler
 
     //maybe these buffers are not needed but I'll include them here anyway just in case
     private final SharedDataInterface<Request> readBuffer;
     private final SharedDataInterface<Request> writeBuffer;
+    private LocalTime clock;
 
     /**
      * Constructs a Floor instance
      */
-    public Floor(SharedDataInterface<Request> readBuffer, SharedDataInterface<Request> writeBuffer, int floorNum)
+    public Floor(SharedDataInterface<Request> readBuffer, SharedDataInterface<Request> writeBuffer, int floorNum, LocalTime startTime, ArrayList<String> inputs) // add startTime parameter AND inputs
     {
         this.readBuffer = readBuffer;
         this.writeBuffer = writeBuffer;
-        inputs = new ArrayList<>();
+        this.inputs = inputs;
         this.floorNum = floorNum;
-      //  allConnectionsMade = false;
+        this.clock = startTime;
        
     }
-
-    
-
 
     /**
      * Sets the inputs for the Floor instance.
      * @param input An array of strings representing the inputs.
      */
-    public void addInput(String input){
+    public synchronized void addInput(String input){
         this.inputs.add(input);
+        System.out.println("Add input reached");
     }
 
     /**
@@ -82,68 +79,45 @@ public class Floor implements Runnable{
         return this.floorNum;
     }
 
+    private void updateClock(){
+        clock = clock.plusSeconds(1);
+        try{
+            Thread.sleep(1000);
+        } catch(Exception e){}
+    }
+
     /*
      * The run method executed by the thread, processing inputs and interacting with buffers.
      */
     @Override
     public void run()
     {
-        while(true){
-            if(!this.inputs.isEmpty()){
-                System.out.println("Floor " + getFloorNum() + " received a request.");
-                try {
-                    writeBuffer.put(strToReq(inputs.get(0)));
-                    System.out.println("Floor " + getFloorNum() + " has sent the request to Scheduler");
-                } catch (RemoteException e) {
-                    throw new RuntimeException(e);
-                }
-                while(true){
-                    Request response;
-                    try{
-                        response = readBuffer.get();
-                    } catch (RemoteException e){
+        while(true) {
+            for (String input : inputs) {
+                LocalTime requestTime = LocalTime.parse(input.substring(0, 10));
+                if (clock.equals(requestTime)) {
+                    System.out.println("Floor " + getFloorNum() + " received a request.");
+                    try {
+                        writeBuffer.put(strToReq(inputs.get(0)));
+                        System.out.println("Floor " + getFloorNum() + " has sent the request to Scheduler");
+                    } catch (RemoteException e) {
                         throw new RuntimeException(e);
                     }
-                    System.out.println("Scheduler Request: " + response + " is complete!");
-                    break;
-                }
-                try{
-                    Thread.sleep(1000);
-                } catch(InterruptedException e){}
 
+                    while (true) {
+                        Request response;
+                        try {
+                            response = readBuffer.get();
+                        } catch (RemoteException e) {
+                            throw new RuntimeException(e);
+                        }
+                        System.out.println("Scheduler Request: " + response + " is complete!");
+                        break;
+                    }
+                }
             }
         }
 
-
-
-//        Continuously check for input that is sent from Scheduler
-        // old code but might keep for now as this is the last thing that happens when a request is completed
-    /*    while(true) {
-       //     Retrieve request from Scheduler from floorIn buffer
-
-            Request response;
-            try {
-                response = readBuffer.get();
-            } catch (RemoteException e) {
-                throw new RuntimeException(e);
-            }
-            //Only testing for communication between threads
-            //Show that the program can pass the data back and forth
-            if(response != null){
-                if (response.getFloor() == 0){
-                    System.out.println("End reached");
-                }
-                else {
-                    System.out.println("Scheduler Request: " + response);
-                    break;
-                }
-            }
-
-            try {
-                //delay between iterations
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {}
-        }*/
     }
 }
 
@@ -158,22 +132,6 @@ public class Floor implements Runnable{
             e.printStackTrace();
          //   System.exit(1);
         }
-
-        // send a null packet to the scheduler
-    // used to indicate all floors have been connected
-    public void sendNullPacket()
-    {
-        try
-        {
-            DatagramPacket emptyPacket = new DatagramPacket(new byte[0],0, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
-            socket.send(emptyPacket);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            System.out.println("Error sending null packet");
-        }
-    }
 
     // On launch, attempt to establish a connection with the scheduler
         try
