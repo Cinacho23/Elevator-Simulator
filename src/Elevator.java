@@ -26,13 +26,12 @@ public class Elevator implements Runnable {
     private static final long TRAVEL_VARIANCE = 344; // +/- 0.344
     private long loadCloseTime; // the avg load/close time +/- the variance
     private long travelTime;
-    private final SharedDataInterface<Request> readBuffer, writeBuffer;
-    private final SharedDataInterface<Notification> notifyRead, notifyWrite;
+    private final SharedDataInterface<Notification> readBuffer, writeBuffer;
     private int currentFloor;
     private boolean running;
     private int elevatorId;
     private String direction;
-    DatagramSocket socket; // will send/receive to scheduler
+//    DatagramSocket socket; // will send/receive to scheduler
 
 
     /**
@@ -44,11 +43,9 @@ public class Elevator implements Runnable {
 //     * @param notifyWrite   The buffer to write notifications to the scheduler.
      * @param elevatorId    The unique identifier for this elevator.
      */
-    public Elevator(SharedDataInterface<Request> read, SharedDataInterface<Request> write, SharedDataInterface<Notification> notifyRead, SharedDataInterface<Notification> notifyWrite, int elevatorId) {
+    public Elevator(SharedDataInterface<Notification> read, SharedDataInterface<Notification> write, int elevatorId) {
         this.readBuffer = read;
         this.writeBuffer = write;
-        this.notifyRead = notifyRead;
-        this.notifyWrite = notifyWrite;
         // buffers might be removed in the future
 
         this.elevatorId = elevatorId;
@@ -58,7 +55,7 @@ public class Elevator implements Runnable {
         this.direction = null;
 
         // socket creation
-        try
+       /* try
         {
             // create a socket directly connected to the scheduler's receive port
             socket = new DatagramSocket();
@@ -67,7 +64,7 @@ public class Elevator implements Runnable {
         {
             e.printStackTrace();
             System.exit(1);
-        }
+        }*/
     }
 
     // send a null packet to the scheduler
@@ -92,7 +89,7 @@ public class Elevator implements Runnable {
     @Override
     public void run() {
         // On launch, attempt to establish a connection with the scheduler
-        try
+      /*  try
         {
             String name = Thread.currentThread().getName();// + (char)0; // need to add null char to message
             byte[] nameBytes = name.getBytes();
@@ -113,19 +110,29 @@ public class Elevator implements Runnable {
             e.printStackTrace();
             System.out.println("Initial connection failed to establish in thread " + Thread.currentThread().getName());
             System.exit(1);
-        }
+        }*/
 
 
 
         while (running) {
-            processRequests();
+            //processRequests();
+            try {
+            if(!readBuffer.isEmpty()){
+                // Receives initial notification
+                Notification notification = readBuffer.get();
+                // Sends current state
+                writeBuffer.put(new Notification(LocalTime.now(), notification.getNotificationId(), this.elevatorId, this.currentState, this.currentFloor));
+            }
+        } catch (RemoteException e) {
+            throw new RuntimeException(e);
+        }
         }
     }
     /**
      * Processes request from the scheduler, moving the elevator as necessary and updating the scheduler with
      * the elevator's status.
      */
-    private synchronized void processRequests() {
+  /*  private synchronized void processRequests() {
         Request request = null;
         try {
             request = readBuffer.get();
@@ -192,13 +199,13 @@ public class Elevator implements Runnable {
             sendAcknowledgment(request);
         }
         notifyAll();
-    }
+    }*/
     /**
      * Sends an acknowledgment back to the scheduler indicating that the request has been processed.
      *
      * @param processedRequest The request that has been processed.
      */
-    private void sendAcknowledgment(Request processedRequest) {
+/*    private void sendAcknowledgment(Request processedRequest) {
         LocalTime receivedTime = processedRequest.getTime();
         long loadCloseTimeInSeconds = loadCloseTime / 1000;
         LocalTime incrementedTime = receivedTime.plusSeconds(loadCloseTimeInSeconds);
@@ -210,7 +217,7 @@ public class Elevator implements Runnable {
         }
         System.out.println("Elevator " + elevatorId + ": Processed request sent back to scheduler, acknowledgment complete.");
 
-    }
+    }*/
     /**
      * Updates the current state of the elevator based on a notification from the scheduler.
      *
