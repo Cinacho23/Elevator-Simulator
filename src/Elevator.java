@@ -14,10 +14,11 @@ public class Elevator implements Runnable {
     /**
      * Enum representing the states of the elevator.
      */
-    private enum ElevatorState{
+    public enum ElevatorState{
         IDLE,
         DOORS_OPEN,
-        MOVING
+        MOVE_UP,
+        MOVE_DOWN
     }
     private ElevatorState currentState;
     private static final long ELEVATOR_AVG_LOAD_CLOSE_TIME = 10900; // Base time in milliseconds (10.9 seconds)
@@ -69,7 +70,7 @@ public class Elevator implements Runnable {
 
     // send a null packet to the scheduler
     // used to indicate all elevators have been connected
-    public void sendNullPacket()
+  /*  public void sendNullPacket()
     {
         try
         {
@@ -81,7 +82,7 @@ public class Elevator implements Runnable {
             e.printStackTrace();
             System.out.println("Error sending null packet");
         }
-    }
+    }*/
 
     /**
      * The main run loop for the elevator thread. Continuously processes incoming requests while the elevator is running.
@@ -223,7 +224,7 @@ public class Elevator implements Runnable {
      *
      * @param notification The notification containing the new state.
      */
-    private void updateCurrentState(Notification notification){
+    /*  private void updateCurrentState(Notification notification){
         switch(notification.getState()){
             case "MOVING":
                 this.currentState = ElevatorState.MOVING;
@@ -234,6 +235,6 @@ public class Elevator implements Runnable {
             case "IDLE":
                 this.currentState = ElevatorState.IDLE;
         }
-    }
+    }*/
 
 }

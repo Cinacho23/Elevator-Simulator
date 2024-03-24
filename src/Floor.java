@@ -118,7 +118,7 @@ public class Floor implements Runnable{
 
 //        Continuously check for input that is sent from Scheduler
         // old code but might keep for now as this is the last thing that happens when a request is completed
-        while(true) {
+    /*    while(true) {
        //     Retrieve request from Scheduler from floorIn buffer
 
             Request response;
@@ -143,7 +143,7 @@ public class Floor implements Runnable{
                 //delay between iterations
                 Thread.sleep(1000);
             } catch (InterruptedException e) {}
-        }
+        }*/
     }
 }
 

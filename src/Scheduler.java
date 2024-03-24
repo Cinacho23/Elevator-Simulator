@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.net.*;
@@ -44,26 +45,22 @@ public class Scheduler implements Runnable {
      *
      * @param floorsRead            Buffer for reading floor requests.
      * @param floorsWrite           Buffer for writing floor requests.
-     * @param elevatorsRequestRead  Buffer for reading elevator requests.
-     * @param elevatorsRequestWrite Buffer for writing elevator requests.
-     * @param elevatorsNotifyRead   Buffer for reading notifications.
-     * @param elevatorsNotifyWrite  Buffer for writing notifications.
      */
-    public Scheduler(ArrayList<SharedDataInterface<Request>> floorsRead, ArrayList<SharedDataInterface<Request>> floorsWrite, ArrayList<SharedDataInterface<Request>> elevatorsRequestRead, ArrayList<SharedDataInterface<Request>> elevatorsRequestWrite, ArrayList<SharedDataInterface<Notification>> elevatorsNotifyRead, ArrayList<SharedDataInterface<Notification>> elevatorsNotifyWrite) {
+    public Scheduler(ArrayList<SharedDataInterface<Request>> floorsRead, ArrayList<SharedDataInterface<Request>> floorsWrite, ArrayList<SharedDataInterface<Notification>> elevatorsRead, ArrayList<SharedDataInterface<Notification>> elevatorsWrite) {
         this.floorsRead = floorsRead;
         this.floorsWrite = floorsWrite;
-        this.elevatorsNotifyRead = elevatorsRead;
-        this.elevatorsNotifyWrite = elevatorsWrite;
+        this.elevatorsRead = elevatorsRead;
+        this.elevatorsWrite = elevatorsWrite;
         this.currentState = SchedulerState.IDLE;
         elevatorDestinations = new HashMap<>();
         this.notificationIdCounter = 0;
 
-        try {
+      /*  try {
             receiveSocket = new DatagramSocket(RECEIVE_PORT, InetAddress.getLocalHost());
         } catch (Exception e) {
             e.printStackTrace();
             System.exit(1);
-        }
+        }*/
     }
 
     private <T> ArrayList<T> getAllMessagesInBuffer(ArrayList<SharedDataInterface<T>> buffer) {

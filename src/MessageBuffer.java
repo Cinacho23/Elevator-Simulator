@@ -35,7 +35,7 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
         return messages.size();
     }
 
-
+    @Override
     public boolean isEmpty(){
         return messages.isEmpty();
     }
