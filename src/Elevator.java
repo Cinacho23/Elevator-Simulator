@@ -21,6 +21,7 @@ public class Elevator implements Runnable {
         STOP,
         LOADING,
         DOORS_CLOSED
+
     }
     private ELEVATOR_STATE currentState;
     private static final long ELEVATOR_AVG_LOAD_CLOSE_TIME = 10900; // Base time in milliseconds (10.9 seconds)
@@ -44,10 +45,10 @@ public class Elevator implements Runnable {
      * @param elevatorId    The unique identifier for this elevator.
      */
     public Elevator(int elevatorId, SharedDataInterface<Notification> notifyIn, SharedDataInterface<Notification> notifyOut) {
+
         this.elevatorId = elevatorId;
         this.notifyIn = notifyIn;               // reads from Scheduler
         this.notifyOut = notifyOut;             // output to Scheduler
-
         this.currentFloor = 1;                  // Assuming 1 is main floor
         this.currentState = ELEVATOR_STATE.IDLE; // Initialize state as idle
     }
@@ -83,6 +84,7 @@ public class Elevator implements Runnable {
     {
         return message.getNotificationId() < elevatorMessages;
     }
+  
     // run the elevator according to its current state
     private void processState()
     {
@@ -220,79 +222,13 @@ public class Elevator implements Runnable {
         System.out.println(); // extra spacing for readability
     }
 
-
-
-
-
-
-
-    // Not in use
-    /*
-    // send a null packet to the scheduler
-    // used to indicate all elevators have been connected
-    public void sendNullPacket()
-    {
-        try
-        {
-            DatagramPacket emptyPacket = new DatagramPacket(new byte[0],0, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
-            socket.send(emptyPacket);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            System.out.println("Error sending null packet");
-        }
-    }
-
-     */
-
-    /**
-     * The main run loop for the elevator thread. Continuously processes incoming requests while the elevator is running.
-     */
-
-        // not currently in use
-        /*
-        // On launch, attempt to establish a connection with the scheduler
-        try
-        {
-            String name = Thread.currentThread().getName();// + (char)0; // need to add null char to message
-            byte[] nameBytes = name.getBytes();
-
-            System.out.println("Thread name: " + new String(nameBytes) + " connecting to scheduler");
-            DatagramPacket connectPacket = new DatagramPacket(nameBytes, nameBytes.length, InetAddress.getLocalHost(), Scheduler.RECEIVE_PORT);
-
-            socket.send(connectPacket);
-
-            // block until response is received
-            DatagramPacket confirmationPacket = new DatagramPacket(new byte[100], 100);
-            socket.receive(confirmationPacket);
-
-            System.out.println(name + ": Confirmation packet received, connection established\n");
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            System.out.println("Initial connection failed to establish in thread " + Thread.currentThread().getName());
-            System.exit(1);
-        }
-
-
-
-
-
-        while (running) {
-            processRequests();
-        }
-
-         */
-
-
     /**
      * Processes request from the scheduler, moving the elevator as necessary and updating the scheduler with
      * the elevator's status.
      */
     /*
     private synchronized void processRequests() {
+
         Request request = null;
         try {
             request = readBuffer.get();
@@ -360,9 +296,8 @@ public class Elevator implements Runnable {
         }
         notifyAll();
     }
-
-
      */
+
     /**
      * Sends an acknowledgment back to the scheduler indicating that the request has been processed.
      *
@@ -370,6 +305,7 @@ public class Elevator implements Runnable {
      */
     /*
     private void sendAcknowledgment(Request processedRequest) {
+
         LocalTime receivedTime = processedRequest.getTime();
         long loadCloseTimeInSeconds = loadCloseTime / 1000;
         LocalTime incrementedTime = receivedTime.plusSeconds(loadCloseTimeInSeconds);
@@ -384,6 +320,7 @@ public class Elevator implements Runnable {
     }
 
      */
+
     /**
      * Updates the current state of the elevator based on a notification from the scheduler.
      *
@@ -391,6 +328,7 @@ public class Elevator implements Runnable {
      */
     /*
     private void updateCurrentState(Notification notification){
+
         switch(notification.getState()){
             case "MOVING":
                 this.currentState = ElevatorState.MOVING;
@@ -401,7 +339,7 @@ public class Elevator implements Runnable {
             case "IDLE":
                 this.currentState = ElevatorState.IDLE;
         }
-    }
+    }*/
 
      */
 

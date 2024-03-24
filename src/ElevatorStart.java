@@ -3,11 +3,9 @@ import java.rmi.Naming;
 public class ElevatorStart {
     public static final int NUM_ELEVATORS = 1;
 
-
     public static void main(String[] args)
     {
-
-        // Dynamically create Elevators. Send null packet once finished
+        // create Elevators. Send null packet once finished
         int n = NUM_ELEVATORS;
         Elevator[] elevators = new Elevator[n];
         for (int i = 0; i < n; i++)
@@ -27,8 +25,4 @@ public class ElevatorStart {
                 Thread.sleep(1000); // pause for a second to allow the thread to connect
             }catch (Exception e){}
         }
-
-//        elevators[0].sendNullPacket(); // signal end of floor creation
     }
-
-}

@@ -1,6 +1,5 @@
 import java.rmi.RemoteException;
 import java.rmi.server.UnicastRemoteObject;
-import java.util.ArrayList;
 import java.util.LinkedList;
 
 public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataInterface<T> {
@@ -27,6 +26,7 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
         }
 
         notifyAll();
+
         return messages.remove();
     }
 
@@ -40,13 +40,13 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
         notifyAll();
     }
 
-    public boolean isEmpty()
-    {
-        return messages.isEmpty();
-    }
-
     @Override
     public int size(){
         return messages.size();
+    }
+
+    @Override
+    public boolean isEmpty(){
+        return messages.isEmpty();
     }
 }
