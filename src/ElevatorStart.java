@@ -1,27 +1,32 @@
 import java.rmi.Naming;
 
 public class ElevatorStart {
-    public static final int NUM_ELEVATORS = 1;
+
+    public static final String ELEVATOR_RMI_TO_SCHEDULER = "rmi://localhost/ElevatorsToScheduler";
+    public static final int NUM_ELEVATORS = 4;
 
     public static void main(String[] args) {
-        // create Elevators. Send null packet once finished
-        int n = NUM_ELEVATORS;
-        Elevator[] elevators = new Elevator[n];
-        for (int i = 0; i < n; i++) {
-            try {
-                SharedDataInterface<Notification> notifyIn = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/SchedulerToElevator" + (i + 1));
-                SharedDataInterface<Notification> notifyOut = (SharedDataInterface<Notification>) Naming.lookup("rmi://localhost/ElevatorToScheduler");
-                elevators[i] = new Elevator(i + 1, notifyIn, notifyOut);
-                Thread elevatorThread = new Thread(elevators[i], "Elevator " + (i + 1));
-                elevatorThread.start();
-                System.out.println("Elevator " + (i + 1) + " created");
-            } catch (Exception e) {
-                e.printStackTrace();
+        //gets shared data to write to Scheduler
+        SharedDataInterface<ElevatorStatus> toScheduler = null;
+        try{
+            toScheduler = (SharedDataInterface<ElevatorStatus>) Naming.lookup(ELEVATOR_RMI_TO_SCHEDULER);
+        } catch(Exception e){
+            Error.handleError(e);
+        }
+        for (int i = 0; i < NUM_ELEVATORS; i++){
+            SharedDataInterface<Command> elevatorFromScheduler = null;
+            try{
+                elevatorFromScheduler = (SharedDataInterface<Command>) Naming.lookup(String.format("rmi://localhost/Elevator%dFromScheduler", i + 1));
+            } catch (Exception e){
+                Error.handleError(e);
             }
-
-            try {
-                Thread.sleep(1000); // pause for a second to allow the thread to connect
-            } catch (Exception e) {
+            Elevator el = new Elevator(i + 1, toScheduler, elevatorFromScheduler);
+            Thread elevator = new Thread(el, "Elevator " + (i + 1));
+            elevator.start();
+            try{
+                Thread.sleep(100);
+            } catch (InterruptedException e){
+                Error.handleError(e);
             }
         }
     }

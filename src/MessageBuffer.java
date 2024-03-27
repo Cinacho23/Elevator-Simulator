@@ -1,33 +1,27 @@
 import java.rmi.RemoteException;
 import java.rmi.server.UnicastRemoteObject;
-import java.util.LinkedList;
+import java.util.ArrayList;
+import java.util.Iterator;
 
 public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataInterface<T> {
-    private final LinkedList<T> messages; // implement as a queue
+    private final ArrayList<T> messages;
 
     /**
      * Constructor initializes the buffer.
      */
     public MessageBuffer() throws RemoteException {
-        messages = new LinkedList<>();
+        messages = new ArrayList<>();
     }
     /**
      * Retrieves and removes the oldest request from the buffer, waiting if no requests are available.
      * @return The oldest request in the buffer.
      */
     @Override
-    public synchronized T get() throws RemoteException {
-        while (messages.isEmpty())
-        {
-            try
-            {
-                wait();
-            }catch (Exception e){return null;}
+    public synchronized T remove() throws RemoteException {
+        if(messages.isEmpty()){
+            return null;
         }
-
-        notifyAll();
-
-        return messages.remove();
+        return messages.remove(0);
     }
 
     /**
@@ -37,16 +31,28 @@ public class MessageBuffer<T> extends UnicastRemoteObject implements SharedDataI
     @Override
     public synchronized void put(T message) throws RemoteException{
         messages.add(message);
-        notifyAll();
     }
 
     @Override
-    public int size(){
+    public synchronized T get(int index) throws RemoteException {
+        if (index < 0 || index >= messages.size()) {
+            return null;
+        }
+        return messages.get(index);
+    }
+    @Override
+    public synchronized void remove(T message) throws RemoteException {
+        Iterator<T> iterator = messages.iterator();
+        while (iterator.hasNext()) {
+            T msg = iterator.next();
+            if (msg.equals(message)) {
+                iterator.remove();
+                return; // Assuming we only want to remove the first occurrence
+            }
+        }
+    }
+    @Override
+    public synchronized int size(){
         return messages.size();
-    }
-
-    @Override
-    public boolean isEmpty(){
-        return messages.isEmpty();
     }
 }

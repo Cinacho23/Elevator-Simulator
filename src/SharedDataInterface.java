@@ -1,8 +1,9 @@
 import java.rmi.Remote;
 import java.rmi.RemoteException;
 public interface SharedDataInterface<T> extends Remote{
-    T get() throws RemoteException;
+    T remove() throws RemoteException;
     void put(T message) throws RemoteException;
-    boolean isEmpty() throws RemoteException;
+    T get(int index) throws RemoteException;
+    void remove(T message) throws RemoteException;
     int size() throws RemoteException;
 }
