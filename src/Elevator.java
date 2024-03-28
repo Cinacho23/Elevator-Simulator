@@ -9,10 +9,16 @@ public class Elevator implements Runnable{
     private final SharedDataInterface<ElevatorStatus> toScheduler;
     private final SharedDataInterface<Command> fromScheduler;
     private boolean printedIdle = false;
+    private boolean shutdown;
     public enum ElevatorState{
         IDLE(1000),
         DOORS_OPEN(10900),
-        MOVING(8627);
+        MOVING(8627),
+
+        TRANSIENT_FAULT(20000),
+        HARD_FAULT(20000),
+        SHUTDOWN(1000);
+
 
         private final int sleepTime;
          ElevatorState(int sleepTime){
@@ -33,6 +39,8 @@ public class Elevator implements Runnable{
         this.toScheduler = toScheduler;
         this.fromScheduler = fromScheduler;
         currentStatus = new ElevatorStatus(number, currentFloor, currentState, currentDirection);
+
+        shutdown = false; // keeps the thread alive
     }
 
     public Command getCommand() throws RemoteException {
@@ -44,6 +52,14 @@ public class Elevator implements Runnable{
             System.out.println("Elevator " + number + " got Command: " + command);
             setCurrentState(command.getState());
             currentDirection = command.getMovement();
+
+            // check fault first
+            if (currentState.equals(ElevatorState.SHUTDOWN))
+            {
+                System.out.println("SHUTDOWN DETECTED: SHUTTING DOWN...");
+                shutdown = true;
+            }
+
             if (currentState.equals(ElevatorState.DOORS_OPEN)) {
                 System.out.println("Elevator " + number + " state: DOORS_OPEN at floor " + currentFloor);
             } else if (currentState.equals(ElevatorState.IDLE)) {
@@ -73,6 +89,7 @@ public class Elevator implements Runnable{
     }
 
     public void sendStatus() throws RemoteException{
+//        System.out.println("sending status");
         try{
             synchronized (toScheduler) {
                 toScheduler.remove(currentStatus);
@@ -92,16 +109,49 @@ public class Elevator implements Runnable{
         }
     }
 
+    private void handleState()
+    {
+        try
+        {
+            switch (currentState)
+            {
+                case MOVING:
+                    applyMovement();
+                    sendStatus();
+                    Thread.sleep(currentState.getSleepTime());
+                    break;
+                case TRANSIENT_FAULT:
+                    // open doors for an extended period of time
+                    System.out.printf("Elevator %d Transient fault simulating: Opening doors and not closing\n", number);
+                    setCurrentState(ElevatorState.DOORS_OPEN); // status to send scheduler to start its timer
+                    currentDirection = ElevatorMovement.STOP;
+                    sendStatus(); // send state as though the elevator opened its doors
+                    Thread.sleep(ElevatorState.TRANSIENT_FAULT.getSleepTime()); // sleep longer than doorsopen should take
+                    break;
+                case HARD_FAULT:
+                    // act as though moving but sensor broke/didn't trigger
+                    setCurrentState(ElevatorState.MOVING);
+                    sendStatus();
+                    Thread.sleep(ElevatorState.HARD_FAULT.getSleepTime());
+                    break;
+                default: // other cases such as open doors or idle
+                    sendStatus();
+                    Thread.sleep(currentState.getSleepTime());
+            }
+        } catch (Exception e){
+            Error.handleError(e);
+        }
+    }
+
+
     @Override
     public void run(){
-        while (true){
+        while (!shutdown){ // checks if a shutdown condition (hard fault) has triggered
             try{
                 Command command = getCommand();
                 respondToCommand(command);
-                applyMovement();
-                sendStatus();
-                Thread.sleep(currentState.getSleepTime());
-            } catch (RemoteException | InterruptedException e){
+                handleState();
+            } catch (Exception e){
                 Error.handleError(e);
             }
         }

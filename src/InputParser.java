@@ -12,13 +12,14 @@ public class InputParser {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] parts = line.split("\\s+");
-                if (parts.length == 4) {
+                if (parts.length == 5) {
                     int time = Integer.parseInt(parts[0]);
                     int sourceFloor = Integer.parseInt(parts[1]);
                     Request.Direction direction = parts[2].equals("UP") ? Request.Direction.UP : Request.Direction.DOWN;
                     int destinationFloor = Integer.parseInt(parts[3]);
+                    int fault = Integer.parseInt(parts[4]);
 
-                    Request request = new Request(time, sourceFloor, direction, destinationFloor);
+                    Request request = new Request(time, sourceFloor, direction, destinationFloor, fault);
                     requests.add(request);
                 }
             }
