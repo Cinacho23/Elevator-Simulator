@@ -10,6 +10,7 @@ public class Elevator implements Runnable{
     private final SharedDataInterface<Command> fromScheduler;
     private boolean printedIdle = false;
     private boolean shutdown;
+    private boolean respond;
     public enum ElevatorState{
         IDLE(1000),
         DOORS_OPEN(10900),
@@ -41,6 +42,7 @@ public class Elevator implements Runnable{
         currentStatus = new ElevatorStatus(number, currentFloor, currentState, currentDirection);
 
         shutdown = false; // keeps the thread alive
+        respond = true; // turns off when we get a hard fault
     }
 
     public Command getCommand() throws RemoteException {
@@ -58,6 +60,15 @@ public class Elevator implements Runnable{
             {
                 System.out.println("SHUTDOWN DETECTED: SHUTTING DOWN...");
                 shutdown = true;
+                respond = true;
+                try
+                {
+                    sendStatus();
+                }catch (Exception e)
+                {
+                    Error.handleError(e);
+                }
+                respond = false;
             }
 
             if (currentState.equals(ElevatorState.DOORS_OPEN)) {
@@ -90,6 +101,8 @@ public class Elevator implements Runnable{
 
     public void sendStatus() throws RemoteException{
 //        System.out.println("sending status");
+        if (!respond) return;
+
         try{
             synchronized (toScheduler) {
                 toScheduler.remove(currentStatus);
@@ -132,7 +145,7 @@ public class Elevator implements Runnable{
                     // act as though moving but sensor broke/didn't trigger
                     setCurrentState(ElevatorState.MOVING);
                     sendStatus();
-                    Thread.sleep(ElevatorState.HARD_FAULT.getSleepTime());
+                    respond = false;
                     break;
                 default: // other cases such as open doors or idle
                     sendStatus();
@@ -155,5 +168,7 @@ public class Elevator implements Runnable{
                 Error.handleError(e);
             }
         }
+
+        System.out.printf("Elevator %d shutting down...\n", number);
     }
 }

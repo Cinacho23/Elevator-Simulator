@@ -46,6 +46,7 @@ public class Scheduler implements Runnable {
     private void getRequest() throws RemoteException{
         Request getRequest = fromFloors.remove();
         if (getRequest != null) {
+            System.out.println();
             System.out.println("Got Request: " + getRequest);
             unServicedRequest = activeRequests.size();
             activeRequests.add(getRequest);
@@ -61,6 +62,7 @@ public class Scheduler implements Runnable {
             ElevatorStatus status = fromElevators.get(i);
             if (status != null && !elevatorStatuses.contains(status)){
                 elevatorStatuses.set((status.getNumber() - 1), status); // update elevator status
+                System.out.println();
                 System.out.println("Got status for Elevator " + status.getNumber() + ": " + status);
 
                 // when a status is received, clear the existing timers
@@ -76,6 +78,24 @@ public class Scheduler implements Runnable {
                 {
                     elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(openTime));
                 }
+
+                // if the shutdown response was received, re-provision requests
+                if (status.getCurrentState() == Elevator.ElevatorState.SHUTDOWN)
+                {
+                    for (RequestPickedUpPair request : elevatorRequests.get(status.getNumber()-1))
+                    {
+                        // re-select elevator to send
+                        if (!request.isPickedUp())
+                        {
+                            System.out.println("Re-provisioning request: " + request.getRequest());
+
+                            activeRequests.remove(request.getRequest());
+                            fromFloors.put(request.getRequest());
+                        }
+                    }
+
+                    elevatorRequests.clear();
+                }
             }
         }
 
@@ -87,19 +107,30 @@ public class Scheduler implements Runnable {
             ElevatorStatus closestElevatorStatus = null;
             while (iterator.hasNext()) {
                 ElevatorStatus status = iterator.next();
-                int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
-                if (distance < leastDistance){
-                    closestElevatorStatus = status;
-                    leastDistance = distance;
+                if (status.getCurrentState() != Elevator.ElevatorState.SHUTDOWN)
+                {
+                    int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
+                    if (distance < leastDistance){
+                        closestElevatorStatus = status;
+                        leastDistance = distance;
+                    }
                 }
             }
-            assignToElevator(closestElevatorStatus, request);
+            try
+            {
+                assignToElevator(closestElevatorStatus, request);
+            }catch (Exception e)
+            {
+                // happens when there is no closestElevatorStatus
+                System.out.println("No elevators available: please restart the system");
+            }
             unServicedRequest = -1;
         }
     }
 
     private void assignToElevator(ElevatorStatus elevatorStatus, Request request) throws RemoteException{
         elevatorRequests.get(elevatorStatus.getNumber()-1).add(new RequestPickedUpPair(request, false));
+        System.out.println();
         System.out.println("Assigned Request: " + request + " to Elevator " + elevatorStatus.getNumber());
     }
 
@@ -163,7 +194,6 @@ public class Scheduler implements Runnable {
         Command command = new Command(state, movement);
         toElevators.get(elevatorStatus.getNumber()-1).put(command);
         System.out.println("Sent Command: " + command + " to Elevator " + elevatorStatus.getNumber());
-        System.out.println(); // add an extra line for readability
     }
 
     public void commandElevators() throws RemoteException{
@@ -197,6 +227,7 @@ public class Scheduler implements Runnable {
         {
             if (LocalTime.now().isAfter(timer.getValue()))
             {
+                System.out.println("TIMED OUT:");
                 handleFault(timer.getKey());
             }
         }
@@ -225,6 +256,8 @@ public class Scheduler implements Runnable {
                     toElevators.get(elevatorId-1).put(shutdownCommand);
                     System.out.printf("HARD FAULT: Shutting down elevator %d\n", elevatorId);
                     elevatorTimers.remove(elevatorId);
+                    // set shutdown immediately.
+                    elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
                     break;
 
                 default:
