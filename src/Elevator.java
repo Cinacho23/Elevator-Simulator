@@ -122,6 +122,14 @@ public class Elevator implements Runnable{
         }
     }
 
+    //FOR TESTS
+    public ElevatorState getCurrentState() { return currentState; }
+    public boolean isShutdown() { return shutdown; }
+    public boolean isRespond() { return respond; }
+    public boolean isPrintedIdle() { return printedIdle; }
+    public void setCurrentDirection(ElevatorMovement c) { currentDirection = c; }
+    public int getCurrentFloor() { return currentFloor; }
+
     private void handleState()
     {
         try
