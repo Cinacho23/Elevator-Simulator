@@ -94,7 +94,7 @@ public class Scheduler implements Runnable {
                         }
                     }
 
-                    elevatorRequests.clear();
+                    elevatorRequests.get(status.getNumber()-1).clear();
                 }
             }
         }
