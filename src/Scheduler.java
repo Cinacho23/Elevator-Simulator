@@ -134,8 +134,15 @@ public class Scheduler implements Runnable {
         System.out.println("Assigned Request: " + request + " to Elevator " + elevatorStatus.getNumber());
     }
 
-    private void notifyFloorArrived(int floorNumber) throws RemoteException{
-        toFloors.get(floorNumber-1).put(true);
+    void notifyFloorArrived(int floorNumber) throws RemoteException {
+        if (floorNumber <= toFloors.size() && floorNumber > 0) { // Ensure index is within bounds
+            SharedDataInterface<Boolean> floorInterface = toFloors.get(floorNumber - 1);
+            if (floorInterface != null) { // Additional null check for safety
+                floorInterface.put(true);
+            }
+        } else {
+            System.out.println("Attempted to notify a floor that doesn't exist: " + floorNumber);
+        }
     }
 
     private void commandLogic(ElevatorStatus elevatorStatus, RequestPickedUpPair requestPair) throws RemoteException{
@@ -316,5 +323,18 @@ public class Scheduler implements Runnable {
         } catch (RemoteException | MalformedURLException e) {
             Error.handleError(e);
         }
+    }
+    public List<Request> getActiveRequests() {
+        return Collections.unmodifiableList(activeRequests);
+    }
+
+    public List<ArrayList<RequestPickedUpPair>> getElevatorRequests() {
+        return Collections.unmodifiableList(elevatorRequests);
+    }
+    public void runOnce() throws RemoteException, InterruptedException {
+        getRequest();
+        selectElevator();
+        commandElevators();
+
     }
 }
