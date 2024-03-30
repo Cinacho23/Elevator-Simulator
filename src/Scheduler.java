@@ -2,10 +2,8 @@ import java.net.MalformedURLException;
 import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Iterator;
+import java.time.LocalTime;
+import java.util.*;
 
 public class Scheduler implements Runnable {
     private final SharedDataInterface<Request> fromFloors;
@@ -17,6 +15,13 @@ public class Scheduler implements Runnable {
     private final ArrayList<ArrayList<RequestPickedUpPair>> elevatorRequests; // index is for elevator number, then next ArrayList stores the requests in sequential order
     private int unServicedRequest = -1;
     private ArrayList<ElevatorStatus> elevatorStatuses;
+    private HashMap<Integer, LocalTime> elevatorTimers; // key = Elevator (placed once status is moving/open) // val is time when it was placed
+
+    // the amount of time we'll wait in seconds before throwing a fault
+    private final int openTime = (Elevator.ElevatorState.DOORS_OPEN.getSleepTime()/1000) + 5;
+    private final int moveTime = (Elevator.ElevatorState.MOVING.getSleepTime()/1000) + 5;
+
+
     public enum SchedulerState {
         IDLE,
         PROCESSING_REQUEST,
@@ -31,6 +36,7 @@ public class Scheduler implements Runnable {
         this.activeRequests = new ArrayList<>();
         elevatorRequests = new ArrayList<>();
         elevatorStatuses = new ArrayList<>();
+        elevatorTimers = new HashMap<>();
         for(int i = 0; i < ElevatorStart.NUM_ELEVATORS; i++){
             elevatorRequests.add(new ArrayList<>());
             elevatorStatuses.add(null);
@@ -40,6 +46,7 @@ public class Scheduler implements Runnable {
     private void getRequest() throws RemoteException{
         Request getRequest = fromFloors.remove();
         if (getRequest != null) {
+            System.out.println();
             System.out.println("Got Request: " + getRequest);
             unServicedRequest = activeRequests.size();
             activeRequests.add(getRequest);
@@ -50,13 +57,49 @@ public class Scheduler implements Runnable {
     }
 
     private void selectElevator() throws RemoteException{
+        // update elevator statuses
         for(int i = 0; i < ElevatorStart.NUM_ELEVATORS; i++){
             ElevatorStatus status = fromElevators.get(i);
             if (status != null && !elevatorStatuses.contains(status)){
-                elevatorStatuses.set((status.getNumber() - 1), status);
+                elevatorStatuses.set((status.getNumber() - 1), status); // update elevator status
+                System.out.println();
                 System.out.println("Got status for Elevator " + status.getNumber() + ": " + status);
+
+                // when a status is received, clear the existing timers
+                // no need to adjust index because this is a hashmap
+                elevatorTimers.remove(status.getNumber());
+
+                // if the state is moving or open, these have potential to raise faults. Place the time you expect a response in
+                if (status.getCurrentState() == Elevator.ElevatorState.MOVING)
+                {
+                    elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(moveTime));
+                }
+                if (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)
+                {
+                    elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(openTime));
+                }
+
+                // if the shutdown response was received, re-provision requests
+                if (status.getCurrentState() == Elevator.ElevatorState.SHUTDOWN)
+                {
+                    for (RequestPickedUpPair request : elevatorRequests.get(status.getNumber()-1))
+                    {
+                        // re-select elevator to send
+                        if (!request.isPickedUp())
+                        {
+                            System.out.println("Re-provisioning request: " + request.getRequest());
+
+                            activeRequests.remove(request.getRequest());
+                            fromFloors.put(request.getRequest());
+                        }
+                    }
+
+                    elevatorRequests.clear();
+                }
             }
         }
+
+        // requests to available elevators
         if(unServicedRequest != -1) {
             Request request = activeRequests.get(unServicedRequest);
             Iterator<ElevatorStatus> iterator = elevatorStatuses.iterator();
@@ -64,19 +107,30 @@ public class Scheduler implements Runnable {
             ElevatorStatus closestElevatorStatus = null;
             while (iterator.hasNext()) {
                 ElevatorStatus status = iterator.next();
-                int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
-                if (distance < leastDistance){
-                    closestElevatorStatus = status;
-                    leastDistance = distance;
+                if (status.getCurrentState() != Elevator.ElevatorState.SHUTDOWN)
+                {
+                    int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
+                    if (distance < leastDistance){
+                        closestElevatorStatus = status;
+                        leastDistance = distance;
+                    }
                 }
             }
-            assignToElevator(closestElevatorStatus, request);
+            try
+            {
+                assignToElevator(closestElevatorStatus, request);
+            }catch (Exception e)
+            {
+                // happens when there is no closestElevatorStatus
+                System.out.println("No elevators available: please restart the system");
+            }
             unServicedRequest = -1;
         }
     }
 
     private void assignToElevator(ElevatorStatus elevatorStatus, Request request) throws RemoteException{
         elevatorRequests.get(elevatorStatus.getNumber()-1).add(new RequestPickedUpPair(request, false));
+        System.out.println();
         System.out.println("Assigned Request: " + request + " to Elevator " + elevatorStatus.getNumber());
     }
 
@@ -95,6 +149,8 @@ public class Scheduler implements Runnable {
         else{
             requestFloor = request.getSourceFloor();
         }
+
+        // check if elevator is arriving at a destination
         if(elevatorStatus.getCurrentFloor() > requestFloor){
             state = Elevator.ElevatorState.MOVING;
             movement = Elevator.ElevatorMovement.DOWN;
@@ -115,6 +171,26 @@ public class Scheduler implements Runnable {
                 requestPair.setPickedUp(true);
             }
         }
+
+        // if the request contains a nonzero fault value, send the fault as the state
+        int fault = request.getFault();
+        if (fault != 0)
+        {
+            switch (fault)
+            {
+                case 1: // Transient fault
+                    state = Elevator.ElevatorState.TRANSIENT_FAULT;
+                    break;
+                case 2: // Hard fault
+                    state = Elevator.ElevatorState.HARD_FAULT;
+                    break;
+                default:
+                    System.out.println("Error: Fault value " + fault + " found, state not changing");
+            }
+            elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
+            activeRequests.remove(request);
+        }
+
         Command command = new Command(state, movement);
         toElevators.get(elevatorStatus.getNumber()-1).put(command);
         System.out.println("Sent Command: " + command + " to Elevator " + elevatorStatus.getNumber());
@@ -141,6 +217,59 @@ public class Scheduler implements Runnable {
         System.out.println("Scheduler state: " + state);
     }
 
+    public void checkTimers()
+    {
+        int[] removeList = new int[ElevatorStart.NUM_ELEVATORS];
+        // check if any of the timers have expired
+        // their values are the time we expect a response by
+        Set<Map.Entry<Integer, LocalTime>> entries = elevatorTimers.entrySet();
+        for (Map.Entry<Integer, LocalTime> timer : entries)
+        {
+            if (LocalTime.now().isAfter(timer.getValue()))
+            {
+                System.out.println("TIMED OUT:");
+                handleFault(timer.getKey());
+            }
+        }
+    }
+
+    // receives an elevator id and handles the fault according to the elevator's last recorded state
+    private void handleFault(int elevatorId)
+    {
+        ElevatorStatus status = elevatorStatuses.get(elevatorId-1); // adjust for index
+
+        try
+        {
+            switch (status.getCurrentState())
+            {
+                case DOORS_OPEN:
+                    // transient fault, assume something is blocking the door and re-send the open command
+                    Command openCommand = new Command(Elevator.ElevatorState.DOORS_OPEN, Elevator.ElevatorMovement.STOP);
+                    toElevators.get(elevatorId-1).put(openCommand);
+                    elevatorTimers.put(elevatorId, LocalTime.now().plusSeconds(openTime));
+                    System.out.printf("TRANSIENT FAULT: Resending elevator %d command: DOORS_OPEN\n", elevatorId);
+                    break;
+                case MOVING:
+                    // hard fault, tell the elevator to shut down
+                    // fix it in person and restart the system when ready
+                    Command shutdownCommand = new Command(Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP);
+                    toElevators.get(elevatorId-1).put(shutdownCommand);
+                    System.out.printf("HARD FAULT: Shutting down elevator %d\n", elevatorId);
+                    elevatorTimers.remove(elevatorId);
+                    // set shutdown immediately.
+                    elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
+                    break;
+
+                default:
+                    System.out.printf("Not a handled state for faults: %s\n", status.getCurrentState());
+            }
+        }catch (Exception e)
+        {
+            Error.handleError(e);
+        }
+    }
+
+
     @Override
     public void run() {
         while(true){
@@ -148,6 +277,8 @@ public class Scheduler implements Runnable {
                 getRequest();
                 selectElevator();
                 commandElevators();
+
+                checkTimers();
                 Thread.sleep(100);
             } catch (RemoteException | InterruptedException e){
                 Error.handleError(e);

@@ -20,6 +20,7 @@ public class FloorStart {
 
         //parses input file, gets shared data to read from Scheduler and starts Threads
         ArrayList<Request> allRequests = InputParser.parseFile(new File("src/InputFile.txt"));
+        System.out.println("Num requests: " + allRequests.size());
         for(int i = 0; i < NUM_FLOORS; i++){
             //gives requests to Floors
             ArrayList<Request> floorRequests = new ArrayList<>();
