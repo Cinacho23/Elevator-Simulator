@@ -1,6 +1,7 @@
 import org.junit.Before;
 import org.junit.Test;
 import java.rmi.RemoteException;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import static org.junit.Assert.*;
 
@@ -50,7 +51,8 @@ public class SchedulerTest {
      */
     @Test
     public void testGetRequest_withRequestAvailable() throws RemoteException, InterruptedException {
-        Request testRequest = new Request(0, 1, Request.Direction.UP, 2, 0); // Correct use of Request constructor.
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        Request testRequest = new Request(time, 1, Request.Direction.UP, 2, 0); // Correct use of Request constructor.
         fromFloorsStub.put(testRequest);
 
         scheduler.runOnce();
@@ -65,7 +67,8 @@ public class SchedulerTest {
      */
     @Test
     public void testSelectElevator_ElevatorSelected() throws RemoteException, InterruptedException {
-        Request testRequest = new Request(0, 1, Request.Direction.UP, 3, 0); // Example request creation.
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        Request testRequest = new Request(time, 1, Request.Direction.UP, 3, 0); // Example request creation.
         fromFloorsStub.put(testRequest);
 
         // No need to manually add ElevatorStatus to fromElevatorsStub here since we've prepopulated it in setUp().
@@ -90,7 +93,8 @@ public class SchedulerTest {
     @Test
     public void testAssignToElevator() throws RemoteException, InterruptedException {
         // Create a new request indicating a desire to move UP from floor 2 to floor 5
-        Request testRequest = new Request(0, 2, Request.Direction.UP, 5, 0);
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        Request testRequest = new Request(time, 2, Request.Direction.UP, 5, 0);
         fromFloorsStub.put(testRequest);
 
         scheduler.runOnce();
@@ -122,7 +126,8 @@ public class SchedulerTest {
     public void testNotifyFloorArrived() throws RemoteException, InterruptedException {
 
         toFloorsStub.add(new SharedDataInterfaceStub<Integer>()); // Adding a stub for floor 1
-        Request testRequest = new Request(0, 1, Request.Direction.UP, 1, 0); // Request to floor 1, should trigger notification
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        Request testRequest = new Request(time, 1, Request.Direction.UP, 1, 0); // Request to floor 1, should trigger notification
         fromFloorsStub.put(testRequest);
 
         // Running the scheduler to process the request and simulate elevator movement
@@ -171,7 +176,8 @@ public class SchedulerTest {
     @Test
     public void testCommandLogicForMovingState() throws RemoteException, InterruptedException {
         // Setup: Assuming an elevator is on floor 1, and a request comes from floor 2 to go to floor 3
-        Request moveRequest = new Request(0, 2, Request.Direction.UP, 3, 0); // request
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        Request moveRequest = new Request(time, 2, Request.Direction.UP, 3, 0); // request
         fromFloorsStub.put(moveRequest);
 
         //  elevator status simulate it being ready to move to the request's source floor
@@ -195,7 +201,8 @@ public class SchedulerTest {
     @Test
     public void testElevatorShutdownAndRequestReprovisioning() throws RemoteException, InterruptedException {
         // Setup: Assign a request to an elevator
-        Request requestForElevator1 = new Request(0, 2, Request.Direction.UP, 3, 0);
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        Request requestForElevator1 = new Request(time, 2, Request.Direction.UP, 3, 0);
         fromFloorsStub.put(requestForElevator1);
         // Simulate an elevator in an idle state ready to accept requests
         fromElevatorsStub.put(new ElevatorStatus(1, 2, Elevator.ElevatorState.IDLE, Elevator.ElevatorMovement.STOP));

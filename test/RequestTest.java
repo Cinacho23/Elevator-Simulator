@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RequestTest {
     @Test
     void testRequest() {
-        LocalTime time = 10;
+        LocalTime time = LocalTime.parse("14:05:25.0");
         int sourceFloor = 3;
         Request.Direction direction = Request.Direction.UP;
         int destinationFloor = 5;
@@ -26,8 +26,9 @@ class RequestTest {
 
     @Test
     void testRequestToString() {
-        Request request = new Request(10, 3, Request.Direction.UP, 5, 0);
-        String expectedToString = "Time: 10, Source Floor: 3, Direction: UP, Destination Floor: 5";
+        LocalTime time = LocalTime.parse("14:05:25.0");
+        Request request = new Request(time, 3, Request.Direction.UP, 5, 0);
+        String expectedToString = "Time: 14:05:25.000, Source Floor: 3, Direction: UP, Destination Floor: 5";
         assertEquals(expectedToString, request.toString());
     }
 }

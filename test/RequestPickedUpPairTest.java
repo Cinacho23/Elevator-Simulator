@@ -1,10 +1,14 @@
 import org.junit.jupiter.api.Test;
+
+import java.time.LocalTime;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class RequestPickedUpPairTest {
     @Test
     void testRequestPickedUpPair_false() {
-        Request request = new Request(10, 3, Request.Direction.UP, 5, 0);
+        LocalTime time = LocalTime.parse("14:05:25.0");
+        Request request = new Request(time, 3, Request.Direction.UP, 5, 0);
 
         RequestPickedUpPair requestPickedUpPair = new RequestPickedUpPair(request, false);
         assertEquals(request, requestPickedUpPair.getRequest());
@@ -13,7 +17,8 @@ class RequestPickedUpPairTest {
 
     @Test
     void testRequestPickedUpPair_true() {
-        Request request = new Request(10, 3, Request.Direction.UP, 5, 0);
+        LocalTime time = LocalTime.parse("14:05:25.0");
+        Request request = new Request(time, 3, Request.Direction.UP, 5, 0);
 
         RequestPickedUpPair requestPickedUpPair = new RequestPickedUpPair(request, true);
         assertEquals(request, requestPickedUpPair.getRequest());
@@ -22,7 +27,8 @@ class RequestPickedUpPairTest {
 
     @Test
     void testRequestPickedUpPair_set() {
-        Request request = new Request(10, 3, Request.Direction.UP, 5, 0);
+        LocalTime time = LocalTime.parse("14:05:25.0");
+        Request request = new Request(time, 3, Request.Direction.UP, 5, 0);
 
         RequestPickedUpPair requestPickedUpPair = new RequestPickedUpPair(request, true);
         assertEquals(request, requestPickedUpPair.getRequest());

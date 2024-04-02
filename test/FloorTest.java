@@ -1,6 +1,7 @@
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.rmi.RemoteException;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,7 +24,8 @@ class FloorTest {
         // Initialize fake interfaces and a test request
         fakeScheduler = new FakeSharedDataInterfaceRequest();
         fakeFromScheduler = new FakeSharedDataInterfaceInteger();
-        testRequest = new Request(0, 1, Request.Direction.UP, 2, 0); // Example request
+        LocalTime time = LocalTime.parse("14:05:15.0");
+        testRequest = new Request(time, 1, Request.Direction.UP, 2, 0); // Example request
 
         // Initialize the Floor instance with the fake interfaces
         floor = new Floor(1, new ArrayList<>(), fakeScheduler, fakeFromScheduler);
