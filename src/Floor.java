@@ -1,4 +1,5 @@
 import java.rmi.RemoteException;
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
 
@@ -6,9 +7,9 @@ public class Floor implements Runnable{
     private final int number;
     private final ArrayList<Request> requests; // assumed to be in sorted order of lowest time to greatest
     private final SharedDataInterface<Request> toScheduler;
-    private final SharedDataInterface<Boolean> fromScheduler;
+    private final SharedDataInterface<Integer> fromScheduler;
 
-    public Floor(int number, ArrayList<Request> requests, SharedDataInterface<Request> toScheduler, SharedDataInterface<Boolean> fromScheduler){
+    public Floor(int number, ArrayList<Request> requests, SharedDataInterface<Request> toScheduler, SharedDataInterface<Integer> fromScheduler){
         this.number = number;
         this.requests = requests;
         this.toScheduler = toScheduler;
@@ -18,13 +19,16 @@ public class Floor implements Runnable{
     public void run(){
         while(true){
             if(!requests.isEmpty()){
-                if((requests.get(0).getTime() <= LocalTime.now().toSecondOfDay() - FloorStart.FLOOR_START_TIME.toSecondOfDay())){
+                Duration currentProgramDuration = Duration.between(FloorStart.ACTUAL_PROGRAM_START_TIME, LocalTime.now());
+                Duration requestDuration = Duration.between(FloorStart.getFirstRequestTime(), requests.get(0).getTime());
+
+                if (currentProgramDuration.compareTo(requestDuration) >= 0) {
                     putInToScheduler(requests.remove(0));
                 }
             }
-            boolean msgFromScheduler = getFromScheduler();
-            if (msgFromScheduler){
-                System.out.printf("Floor %d - someone arrived!\n", number);
+            Integer msgFromScheduler = getFromScheduler();
+            if (msgFromScheduler != 0){
+                System.out.printf("Floor %d - Elevator %d arrived!\n", number, msgFromScheduler);
             }
             try{
                 Thread.sleep(1000);
@@ -34,23 +38,24 @@ public class Floor implements Runnable{
         }
     }
 
-    private void putInToScheduler(Request request) {
+    public void putInToScheduler(Request request) {
         try{
+            System.out.println("Floor " + number + " sent Request: " + request);
             toScheduler.put(request);
         } catch (RemoteException e){
             Error.handleError(e);
         }
     }
-    private boolean getFromScheduler(){
+    public Integer getFromScheduler(){
         try{
-            Boolean msgFromScheduler = fromScheduler.remove();
+            Integer msgFromScheduler = fromScheduler.remove();
             if(msgFromScheduler ==null){
-                return false;
+                return 0;
             }
             return msgFromScheduler;
         } catch(RemoteException e){
             Error.handleError(e);
         }
-        return false;
+        return 0;
     }
 }

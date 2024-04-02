@@ -2,18 +2,24 @@ import java.net.MalformedURLException;
 import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
+import java.time.Duration;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class Scheduler implements Runnable {
     private final SharedDataInterface<Request> fromFloors;
-    private final ArrayList<SharedDataInterface<Boolean>> toFloors;
+    private final ArrayList<SharedDataInterface<Integer>> toFloors;
     private final SharedDataInterface<ElevatorStatus> fromElevators;
     private final ArrayList<SharedDataInterface<Command>> toElevators;
     private SchedulerState currentState = SchedulerState.IDLE;
     private final ArrayList<Request> activeRequests;
     private final ArrayList<ArrayList<RequestPickedUpPair>> elevatorRequests; // index is for elevator number, then next ArrayList stores the requests in sequential order
     private int unServicedRequest = -1;
+    private LocalTime firstRequestTime;
+    private LocalTime actualProgramStartScheduler;
+    private boolean receivedLastRequest = false;
+    private boolean doneRequests = false;
     private ArrayList<ElevatorStatus> elevatorStatuses;
     private HashMap<Integer, LocalTime> elevatorTimers; // key = Elevator (placed once status is moving/open) // val is time when it was placed
 
@@ -28,7 +34,7 @@ public class Scheduler implements Runnable {
         SELECTING_ELEVATOR,
         CHECKING_ELEVATOR_REQUESTS
     }
-    public Scheduler(SharedDataInterface<Request> fromFloors, ArrayList<SharedDataInterface<Boolean>> toFloors, SharedDataInterface<ElevatorStatus> fromElevators, ArrayList<SharedDataInterface<Command>> toElevators){
+    public Scheduler(SharedDataInterface<Request> fromFloors, ArrayList<SharedDataInterface<Integer>> toFloors, SharedDataInterface<ElevatorStatus> fromElevators, ArrayList<SharedDataInterface<Command>> toElevators){
         this.fromFloors = fromFloors;
         this.toFloors = toFloors;
         this.fromElevators = fromElevators;
@@ -46,8 +52,15 @@ public class Scheduler implements Runnable {
     private void getRequest() throws RemoteException{
         Request getRequest = fromFloors.remove();
         if (getRequest != null) {
+            if(firstRequestTime == null){
+                firstRequestTime = getRequest.getTime();
+                actualProgramStartScheduler = LocalTime.now();
+            }
             System.out.println();
             System.out.println("Got Request: " + getRequest);
+            if(getRequest.isLastRequest()){
+                receivedLastRequest = true;
+            }
             unServicedRequest = activeRequests.size();
             activeRequests.add(getRequest);
         }
@@ -126,6 +139,16 @@ public class Scheduler implements Runnable {
             }
             unServicedRequest = -1;
         }
+        if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
+            Duration currentProgramDuration = Duration.between(actualProgramStartScheduler, LocalTime.now());
+            LocalTime currentRelativeTime = firstRequestTime.plus(currentProgramDuration);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+            String formattedTime = currentRelativeTime.format(formatter);
+            //Duration requestDuration = Duration.between(FloorStart.getFirstRequestTime(), requests.get(0).getTime());
+            System.out.println("Finished last Request at " + formattedTime);
+            System.out.println("Program Duration: " + currentProgramDuration.toSeconds() + " seconds");
+            doneRequests = true;
+        }
     }
 
     private void assignToElevator(ElevatorStatus elevatorStatus, Request request) throws RemoteException{
@@ -134,8 +157,15 @@ public class Scheduler implements Runnable {
         System.out.println("Assigned Request: " + request + " to Elevator " + elevatorStatus.getNumber());
     }
 
-    private void notifyFloorArrived(int floorNumber) throws RemoteException{
-        toFloors.get(floorNumber-1).put(true);
+    void notifyFloorArrived(ElevatorStatus status, int floorNumber) throws RemoteException {
+        if (floorNumber <= toFloors.size() && floorNumber > 0) { // Ensure index is within bounds
+            SharedDataInterface<Integer> floorInterface = toFloors.get(floorNumber - 1);
+            if (floorInterface != null) { // Additional null check for safety
+                floorInterface.put(status.getNumber());
+            }
+        } else {
+            System.out.println("Attempted to notify a floor that doesn't exist: " + floorNumber);
+        }
     }
 
     private void commandLogic(ElevatorStatus elevatorStatus, RequestPickedUpPair requestPair) throws RemoteException{
@@ -162,7 +192,7 @@ public class Scheduler implements Runnable {
         else{
             state = Elevator.ElevatorState.DOORS_OPEN;
             movement = Elevator.ElevatorMovement.STOP;
-            notifyFloorArrived(requestFloor);
+            notifyFloorArrived(elevatorStatus, requestFloor);
             if(requestPair.isPickedUp()){
                 elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
                 activeRequests.remove(request);
@@ -296,9 +326,9 @@ public class Scheduler implements Runnable {
             MessageBuffer<ElevatorStatus> elevatorsIn = new MessageBuffer<>();
             Naming.rebind(ElevatorStart.ELEVATOR_RMI_TO_SCHEDULER, elevatorsIn);
 
-            ArrayList<SharedDataInterface<Boolean>> floorsOut = new ArrayList<>();
+            ArrayList<SharedDataInterface<Integer>> floorsOut = new ArrayList<>();
             for(int i = 0; i < FloorStart.NUM_FLOORS; i++){
-                MessageBuffer<Boolean> floorOut = new MessageBuffer<>();
+                MessageBuffer<Integer> floorOut = new MessageBuffer<>();
                 Naming.rebind(String.format("rmi://localhost/Floor%dFromScheduler", i + 1), floorOut);
                 floorsOut.add(floorOut);
             }
@@ -316,5 +346,18 @@ public class Scheduler implements Runnable {
         } catch (RemoteException | MalformedURLException e) {
             Error.handleError(e);
         }
+    }
+    public List<Request> getActiveRequests() {
+        return Collections.unmodifiableList(activeRequests);
+    }
+
+    public List<ArrayList<RequestPickedUpPair>> getElevatorRequests() {
+        return Collections.unmodifiableList(elevatorRequests);
+    }
+    public void runOnce() throws RemoteException, InterruptedException {
+        getRequest();
+        selectElevator();
+        commandElevators();
+
     }
 }

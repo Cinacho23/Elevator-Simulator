@@ -1,5 +1,11 @@
 # SYSC3303_A3-5
 
+<ins>Iteration 4</ins>
+
+Anand Balaram 101217776 Rewrote/fixed code to get complete iteration 3 functionality
+
+Alan Tang 101182160 Wrote fault handling code
+
 <ins>Iteration 3</ins>
 
 Alan Tang 101182160 Responsible for implementing UDP to start programs separately and connect sockets with a changeable number of floors/elevators. Updating Scheduler State Machine Diagram
