@@ -5,7 +5,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 public class FloorStart {
-    public static final LocalTime FLOOR_START_TIME = LocalTime.now();
+    public static final LocalTime ACTUAL_PROGRAM_START_TIME = LocalTime.now();
+
+    private static LocalTime firstRequestTime;
+
+    public static LocalTime getFirstRequestTime() {
+        return firstRequestTime;
+    }
     public static final String FLOOR_RMI_TO_SCHEDULER = "rmi://localhost/FloorsToScheduler";
     public static final int NUM_FLOORS = 22;
 
@@ -20,6 +26,8 @@ public class FloorStart {
 
         //parses input file, gets shared data to read from Scheduler and starts Threads
         ArrayList<Request> allRequests = InputParser.parseFile(new File("src/InputFile.txt"));
+        allRequests.sort(Comparator.comparing(Request::getTime));
+        firstRequestTime = allRequests.get(0).getTime();
         System.out.println("Num requests: " + allRequests.size());
         for(int i = 0; i < NUM_FLOORS; i++){
             //gives requests to Floors
@@ -29,7 +37,6 @@ public class FloorStart {
                     floorRequests.add(request);
                 }
             }
-            floorRequests.sort(Comparator.comparingInt(Request::getTime));
 
             //gets shared data to read from Scheduler
             SharedDataInterface<Integer> floorFromScheduler = null;

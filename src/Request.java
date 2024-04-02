@@ -1,7 +1,9 @@
 import java.io.Serializable;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 public class Request implements Serializable {
-    private int time;
+    private LocalTime time;
     private int sourceFloor;
     private Direction direction;
     private int destinationFloor;
@@ -10,7 +12,7 @@ public class Request implements Serializable {
         UP,
         DOWN
     }
-    public Request(int time, int sourceFloor, Direction direction, int destinationFloor, int fault){
+    public Request(LocalTime time, int sourceFloor, Direction direction, int destinationFloor, int fault){
         this.time = time;
         this.sourceFloor = sourceFloor;
         this.direction = direction;
@@ -18,7 +20,7 @@ public class Request implements Serializable {
         this.fault = fault;
     }
 
-    public int getTime() {
+    public LocalTime getTime() {
         return time;
     }
 
@@ -39,6 +41,8 @@ public class Request implements Serializable {
     }
     @Override
     public String toString() {
-        return String.format("Time: %d, Source Floor: %d, Direction: %s, Destination Floor: %d", time, sourceFloor, direction, destinationFloor);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+        String formattedTime = time.format(formatter);
+        return String.format("Time: %s, Source Floor: %d, Direction: %s, Destination Floor: %d", formattedTime, sourceFloor, direction, destinationFloor);
     }
 }

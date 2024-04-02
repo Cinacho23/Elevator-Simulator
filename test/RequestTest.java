@@ -1,10 +1,13 @@
 import org.junit.jupiter.api.Test;
+
+import java.time.LocalTime;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class RequestTest {
     @Test
     void testRequest() {
-        int time = 10;
+        LocalTime time = 10;
         int sourceFloor = 3;
         Request.Direction direction = Request.Direction.UP;
         int destinationFloor = 5;

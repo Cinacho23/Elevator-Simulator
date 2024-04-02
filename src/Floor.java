@@ -1,4 +1,5 @@
 import java.rmi.RemoteException;
+import java.time.Duration;
 import java.time.LocalTime;
 import java.util.ArrayList;
 
@@ -18,7 +19,15 @@ public class Floor implements Runnable{
     public void run(){
         while(true){
             if(!requests.isEmpty()){
-                if((requests.get(0).getTime() <= LocalTime.now().toSecondOfDay() - FloorStart.FLOOR_START_TIME.toSecondOfDay())){
+                LocalTime currentTime = LocalTime.now();
+                LocalTime actualProgramStartTime = FloorStart.ACTUAL_PROGRAM_START_TIME;
+                LocalTime firstRequestTime = requests.get(0).getTime();
+                LocalTime floorFirstRequestTime = FloorStart.getFirstRequestTime();
+
+                Duration currentProgramDuration = Duration.between(actualProgramStartTime, currentTime);
+                Duration requestDuration = Duration.between(floorFirstRequestTime, firstRequestTime);
+
+                if (currentProgramDuration.compareTo(requestDuration) >= 0) {
                     putInToScheduler(requests.remove(0));
                 }
             }
@@ -36,6 +45,7 @@ public class Floor implements Runnable{
 
     public void putInToScheduler(Request request) {
         try{
+            System.out.println("Floor " + number + " sent Request: " + request);
             toScheduler.put(request);
         } catch (RemoteException e){
             Error.handleError(e);
