@@ -34,14 +34,14 @@ public class Floor implements Runnable{
         }
     }
 
-    private void putInToScheduler(Request request) {
+    public void putInToScheduler(Request request) {
         try{
             toScheduler.put(request);
         } catch (RemoteException e){
             Error.handleError(e);
         }
     }
-    private boolean getFromScheduler(){
+    public boolean getFromScheduler(){
         try{
             Boolean msgFromScheduler = fromScheduler.remove();
             if(msgFromScheduler ==null){
