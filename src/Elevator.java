@@ -139,7 +139,8 @@ public class Elevator implements Runnable{
                     setCurrentState(ElevatorState.DOORS_OPEN); // status to send scheduler to start its timer
                     currentDirection = ElevatorMovement.STOP;
                     sendStatus(); // send state as though the elevator opened its doors
-                    Thread.sleep(ElevatorState.TRANSIENT_FAULT.getSleepTime()); // sleep longer than doorsopen should take
+
+                    respond = false; // stop responding until next open_door request
                     break;
                 case HARD_FAULT:
                     // act as though moving but sensor broke/didn't trigger
@@ -147,6 +148,9 @@ public class Elevator implements Runnable{
                     sendStatus();
                     respond = false;
                     break;
+                case DOORS_OPEN:
+                    respond = true; // in the case of a transient fault, get respond = true again
+                    // no need to break, handle regularly
                 default: // other cases such as open doors or idle
                     sendStatus();
                     Thread.sleep(currentState.getSleepTime());
