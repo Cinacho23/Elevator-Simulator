@@ -7,7 +7,7 @@ import java.util.*;
 
 public class Scheduler implements Runnable {
     private final SharedDataInterface<Request> fromFloors;
-    private final ArrayList<SharedDataInterface<Boolean>> toFloors;
+    private final ArrayList<SharedDataInterface<Integer>> toFloors;
     private final SharedDataInterface<ElevatorStatus> fromElevators;
     private final ArrayList<SharedDataInterface<Command>> toElevators;
     private SchedulerState currentState = SchedulerState.IDLE;
@@ -28,7 +28,7 @@ public class Scheduler implements Runnable {
         SELECTING_ELEVATOR,
         CHECKING_ELEVATOR_REQUESTS
     }
-    public Scheduler(SharedDataInterface<Request> fromFloors, ArrayList<SharedDataInterface<Boolean>> toFloors, SharedDataInterface<ElevatorStatus> fromElevators, ArrayList<SharedDataInterface<Command>> toElevators){
+    public Scheduler(SharedDataInterface<Request> fromFloors, ArrayList<SharedDataInterface<Integer>> toFloors, SharedDataInterface<ElevatorStatus> fromElevators, ArrayList<SharedDataInterface<Command>> toElevators){
         this.fromFloors = fromFloors;
         this.toFloors = toFloors;
         this.fromElevators = fromElevators;
@@ -134,11 +134,11 @@ public class Scheduler implements Runnable {
         System.out.println("Assigned Request: " + request + " to Elevator " + elevatorStatus.getNumber());
     }
 
-    void notifyFloorArrived(int floorNumber) throws RemoteException {
+    void notifyFloorArrived(ElevatorStatus status, int floorNumber) throws RemoteException {
         if (floorNumber <= toFloors.size() && floorNumber > 0) { // Ensure index is within bounds
-            SharedDataInterface<Boolean> floorInterface = toFloors.get(floorNumber - 1);
+            SharedDataInterface<Integer> floorInterface = toFloors.get(floorNumber - 1);
             if (floorInterface != null) { // Additional null check for safety
-                floorInterface.put(true);
+                floorInterface.put(status.getNumber());
             }
         } else {
             System.out.println("Attempted to notify a floor that doesn't exist: " + floorNumber);
@@ -169,7 +169,7 @@ public class Scheduler implements Runnable {
         else{
             state = Elevator.ElevatorState.DOORS_OPEN;
             movement = Elevator.ElevatorMovement.STOP;
-            notifyFloorArrived(requestFloor);
+            notifyFloorArrived(elevatorStatus, requestFloor);
             if(requestPair.isPickedUp()){
                 elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
                 activeRequests.remove(request);
@@ -303,9 +303,9 @@ public class Scheduler implements Runnable {
             MessageBuffer<ElevatorStatus> elevatorsIn = new MessageBuffer<>();
             Naming.rebind(ElevatorStart.ELEVATOR_RMI_TO_SCHEDULER, elevatorsIn);
 
-            ArrayList<SharedDataInterface<Boolean>> floorsOut = new ArrayList<>();
+            ArrayList<SharedDataInterface<Integer>> floorsOut = new ArrayList<>();
             for(int i = 0; i < FloorStart.NUM_FLOORS; i++){
-                MessageBuffer<Boolean> floorOut = new MessageBuffer<>();
+                MessageBuffer<Integer> floorOut = new MessageBuffer<>();
                 Naming.rebind(String.format("rmi://localhost/Floor%dFromScheduler", i + 1), floorOut);
                 floorsOut.add(floorOut);
             }

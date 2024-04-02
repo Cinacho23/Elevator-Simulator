@@ -32,9 +32,9 @@ public class FloorStart {
             floorRequests.sort(Comparator.comparingInt(Request::getTime));
 
             //gets shared data to read from Scheduler
-            SharedDataInterface<Boolean> floorFromScheduler = null;
+            SharedDataInterface<Integer> floorFromScheduler = null;
             try{
-                floorFromScheduler = (SharedDataInterface<Boolean>) Naming.lookup(String.format("rmi://localhost/Floor%dFromScheduler", i + 1));
+                floorFromScheduler = (SharedDataInterface<Integer>) Naming.lookup(String.format("rmi://localhost/Floor%dFromScheduler", i + 1));
             } catch (Exception e){
                 Error.handleError(e);
             }

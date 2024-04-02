@@ -6,9 +6,9 @@ public class Floor implements Runnable{
     private final int number;
     private final ArrayList<Request> requests; // assumed to be in sorted order of lowest time to greatest
     private final SharedDataInterface<Request> toScheduler;
-    private final SharedDataInterface<Boolean> fromScheduler;
+    private final SharedDataInterface<Integer> fromScheduler;
 
-    public Floor(int number, ArrayList<Request> requests, SharedDataInterface<Request> toScheduler, SharedDataInterface<Boolean> fromScheduler){
+    public Floor(int number, ArrayList<Request> requests, SharedDataInterface<Request> toScheduler, SharedDataInterface<Integer> fromScheduler){
         this.number = number;
         this.requests = requests;
         this.toScheduler = toScheduler;
@@ -22,9 +22,9 @@ public class Floor implements Runnable{
                     putInToScheduler(requests.remove(0));
                 }
             }
-            boolean msgFromScheduler = getFromScheduler();
-            if (msgFromScheduler){
-                System.out.printf("Floor %d - someone arrived!\n", number);
+            Integer msgFromScheduler = getFromScheduler();
+            if (msgFromScheduler != 0){
+                System.out.printf("Floor %d - Elevator %d arrived!\n", number, msgFromScheduler);
             }
             try{
                 Thread.sleep(1000);
@@ -41,16 +41,16 @@ public class Floor implements Runnable{
             Error.handleError(e);
         }
     }
-    public boolean getFromScheduler(){
+    public Integer getFromScheduler(){
         try{
-            Boolean msgFromScheduler = fromScheduler.remove();
+            Integer msgFromScheduler = fromScheduler.remove();
             if(msgFromScheduler ==null){
-                return false;
+                return 0;
             }
             return msgFromScheduler;
         } catch(RemoteException e){
             Error.handleError(e);
         }
-        return false;
+        return 0;
     }
 }
