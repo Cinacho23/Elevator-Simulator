@@ -217,8 +217,8 @@ public class Scheduler implements Runnable {
                 default:
                     System.out.println("Error: Fault value " + fault + " found, state not changing");
             }
-            elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
-            activeRequests.remove(request);
+
+            request.clearFault(); // remove the fault so it gets treated like a regular request in the future
         }
 
         Command command = new Command(state, movement);

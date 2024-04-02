@@ -44,6 +44,10 @@ public class Request implements Serializable {
         return destinationFloor;
     }
 
+    public void clearFault()
+    {
+        fault = 0;
+    }
     public int getFault(){
         return fault;
     }
