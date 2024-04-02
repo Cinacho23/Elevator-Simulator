@@ -8,16 +8,24 @@ public class Request implements Serializable {
     private Direction direction;
     private int destinationFloor;
     private int fault;
+    private boolean isLastRequest;
     public enum Direction{
         UP,
         DOWN
     }
-    public Request(LocalTime time, int sourceFloor, Direction direction, int destinationFloor, int fault){
+    public Request(LocalTime time, int sourceFloor, Direction direction, int destinationFloor, int fault, boolean isLastRequest){
         this.time = time;
         this.sourceFloor = sourceFloor;
         this.direction = direction;
         this.destinationFloor = destinationFloor;
         this.fault = fault;
+        this.isLastRequest = isLastRequest;
+    }
+    public boolean isLastRequest(){
+        return isLastRequest;
+    }
+    public void setIsLastRequest(boolean isLastRequest){
+        this.isLastRequest = isLastRequest;
     }
 
     public LocalTime getTime() {

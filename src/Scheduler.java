@@ -2,7 +2,9 @@ import java.net.MalformedURLException;
 import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
+import java.time.Duration;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class Scheduler implements Runnable {
@@ -14,6 +16,10 @@ public class Scheduler implements Runnable {
     private final ArrayList<Request> activeRequests;
     private final ArrayList<ArrayList<RequestPickedUpPair>> elevatorRequests; // index is for elevator number, then next ArrayList stores the requests in sequential order
     private int unServicedRequest = -1;
+    private LocalTime firstRequestTime;
+    private LocalTime actualProgramStartScheduler;
+    private boolean receivedLastRequest = false;
+    private boolean doneRequests = false;
     private ArrayList<ElevatorStatus> elevatorStatuses;
     private HashMap<Integer, LocalTime> elevatorTimers; // key = Elevator (placed once status is moving/open) // val is time when it was placed
 
@@ -46,8 +52,15 @@ public class Scheduler implements Runnable {
     private void getRequest() throws RemoteException{
         Request getRequest = fromFloors.remove();
         if (getRequest != null) {
+            if(firstRequestTime == null){
+                firstRequestTime = getRequest.getTime();
+                actualProgramStartScheduler = LocalTime.now();
+            }
             System.out.println();
             System.out.println("Got Request: " + getRequest);
+            if(getRequest.isLastRequest()){
+                receivedLastRequest = true;
+            }
             unServicedRequest = activeRequests.size();
             activeRequests.add(getRequest);
         }
@@ -125,6 +138,16 @@ public class Scheduler implements Runnable {
                 System.out.println("No elevators available: please restart the system");
             }
             unServicedRequest = -1;
+        }
+        if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
+            Duration currentProgramDuration = Duration.between(actualProgramStartScheduler, LocalTime.now());
+            LocalTime currentRelativeTime = firstRequestTime.plus(currentProgramDuration);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+            String formattedTime = currentRelativeTime.format(formatter);
+            //Duration requestDuration = Duration.between(FloorStart.getFirstRequestTime(), requests.get(0).getTime());
+            System.out.println("Finished last Request at " + formattedTime);
+            System.out.println("Program Duration: " + currentProgramDuration.toSeconds() + " seconds");
+            doneRequests = true;
         }
     }
 

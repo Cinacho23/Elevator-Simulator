@@ -19,13 +19,8 @@ public class Floor implements Runnable{
     public void run(){
         while(true){
             if(!requests.isEmpty()){
-                LocalTime currentTime = LocalTime.now();
-                LocalTime actualProgramStartTime = FloorStart.ACTUAL_PROGRAM_START_TIME;
-                LocalTime firstRequestTime = requests.get(0).getTime();
-                LocalTime floorFirstRequestTime = FloorStart.getFirstRequestTime();
-
-                Duration currentProgramDuration = Duration.between(actualProgramStartTime, currentTime);
-                Duration requestDuration = Duration.between(floorFirstRequestTime, firstRequestTime);
+                Duration currentProgramDuration = Duration.between(FloorStart.ACTUAL_PROGRAM_START_TIME, LocalTime.now());
+                Duration requestDuration = Duration.between(FloorStart.getFirstRequestTime(), requests.get(0).getTime());
 
                 if (currentProgramDuration.compareTo(requestDuration) >= 0) {
                     putInToScheduler(requests.remove(0));
