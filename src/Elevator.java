@@ -3,6 +3,7 @@ import java.rmi.RemoteException;
 public class Elevator implements Runnable{
     private final int number;
     private int currentFloor;
+    private int destinationFloor;
     private ElevatorState currentState = ElevatorState.IDLE;
     private ElevatorMovement currentDirection = ElevatorMovement.STOP;
     private ElevatorStatus currentStatus;
@@ -37,9 +38,10 @@ public class Elevator implements Runnable{
     public Elevator(int number, SharedDataInterface<ElevatorStatus> toScheduler, SharedDataInterface<Command> fromScheduler){
         this.number = number;
         currentFloor = 1;
+        destinationFloor = 1;
         this.toScheduler = toScheduler;
         this.fromScheduler = fromScheduler;
-        currentStatus = new ElevatorStatus(number, currentFloor, currentState, currentDirection);
+        currentStatus = new ElevatorStatus(number, currentFloor, destinationFloor, currentState, currentDirection);
 
         shutdown = false; // keeps the thread alive
         respond = true; // turns off when we get a hard fault
@@ -106,7 +108,7 @@ public class Elevator implements Runnable{
         try{
             synchronized (toScheduler) {
                 toScheduler.remove(currentStatus);
-                currentStatus = new ElevatorStatus(number, currentFloor, currentState, currentDirection);
+                currentStatus = new ElevatorStatus(number, currentFloor, destinationFloor, currentState, currentDirection);
                 toScheduler.put(currentStatus);
             }
         } catch (RemoteException e){
