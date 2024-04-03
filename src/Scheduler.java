@@ -142,6 +142,7 @@ public class Scheduler implements Runnable {
             }
             unServicedRequest = -1;
         }
+        System.out.println("Active Requests Empty? " + activeRequests.isEmpty());
         if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
             Duration currentProgramDuration = Duration.between(actualProgramStartScheduler, LocalTime.now());
             LocalTime currentRelativeTime = firstRequestTime.plus(currentProgramDuration);
@@ -324,7 +325,7 @@ public class Scheduler implements Runnable {
                     System.out.printf("HARD FAULT: Shutting down elevator %d\n", elevatorId);
                     elevatorTimers.remove(elevatorId);
                     // set shutdown immediately.
-                    elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
+                    elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
                     break;
 
                 default:

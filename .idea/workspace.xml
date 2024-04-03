@@ -4,72 +4,394 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="6577ad73-dc14-4e44-b1b7-69fc5936d033" name="Changes" comment="" />
+    <list default="true" id="7acb900f-0d72-49cc-a763-927568e22128" name="Changes" comment="Updated Elevator values to match the professor's posted values">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/InputFile.txt" beforeDir="false" afterPath="$PROJECT_DIR$/src/InputFile.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Scheduler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/Scheduler.java" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Class" />
+        <option value="Interface" />
+        <option value="JUnit5 Test Class" />
+      </list>
+    </option>
+  </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="edc17cc1087390ab6479d7ec13dce2fbd974bd93" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;ajbalara&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">
+    <option name="selectedUrlAndAccountId">
+      <UrlAndAccount>
+        <option name="accountId" value="06df2fff-5e99-4f74-b1f0-625197cb9789" />
+        <option name="url" value="https://github.com/4letterfruit/SYSC3303_A3-5.git" />
+      </UrlAndAccount>
+    </option>
   </component>
   <component name="MarkdownSettingsMigration">
     <option name="stateVersion" value="1" />
   </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="CurrentFile" />
+  </component>
   <component name="ProjectColorInfo">{
-  &quot;customColor&quot;: &quot;&quot;,
-  &quot;associatedIndex&quot;: 0
+  &quot;associatedIndex&quot;: 6
 }</component>
-  <component name="ProjectId" id="2eKIN7K4n3mjDLchYcpp0WdKxH0" />
+  <component name="ProjectId" id="2bhXNC0KgHLdJA68rrnul10m8FB" />
+  <component name="ProjectLevelVcsManager" settingsEditedManually="true">
+    <ConfirmationsSetting value="2" id="Add" />
+  </component>
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Application.ElevatorStart.executor": "Run",
-    "Application.FloorStart.executor": "Run",
-    "Application.Scheduler.executor": "Run",
-    "RunOnceActivity.OpenProjectViewOnStart": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "git-widget-placeholder": "fault-handling-alan",
-    "kotlin-language-version-configured": "true",
-    "project.structure.last.edited": "SDKs",
-    "project.structure.proportion": "0.0",
-    "project.structure.side.proportion": "0.2"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_ADD_EXTERNAL_FILES&quot;: &quot;true&quot;,
+    &quot;Application.ElevatorStart.executor&quot;: &quot;Run&quot;,
+    &quot;Application.ElevatorSystem.executor&quot;: &quot;Run&quot;,
+    &quot;Application.FloorStart.executor&quot;: &quot;Run&quot;,
+    &quot;Application.Scheduler.executor&quot;: &quot;Run&quot;,
+    &quot;Application.SystemStart.executor&quot;: &quot;Run&quot;,
+    &quot;Downloaded.Files.Path.Enabled&quot;: &quot;false&quot;,
+    &quot;JUnit.All in SYSC3303_A3-5.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.ElevatorTest.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.SystemTest.executor&quot;: &quot;Run&quot;,
+    &quot;JUnit.test in SYSC3303_A3-5.executor&quot;: &quot;Run&quot;,
+    &quot;Repository.Attach.Annotations&quot;: &quot;false&quot;,
+    &quot;Repository.Attach.JavaDocs&quot;: &quot;false&quot;,
+    &quot;Repository.Attach.Sources&quot;: &quot;false&quot;,
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;com.intellij.testIntegration.createTest.CreateTestDialog.defaultLibrary&quot;: &quot;JUnit5&quot;,
+    &quot;com.intellij.testIntegration.createTest.CreateTestDialog.defaultLibrarySuperClass.JUnit5&quot;: &quot;&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;jdk.selected.JAVA_MODULE&quot;: &quot;18&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/ajbal/Downloads/A3G5_milestone_4/A3G5_milestone_4/SYSC3303_A3-5-Main&quot;,
+    &quot;project.structure.last.edited&quot;: &quot;Libraries&quot;,
+    &quot;project.structure.proportion&quot;: &quot;0.15&quot;,
+    &quot;project.structure.side.proportion&quot;: &quot;0.2&quot;
   }
-}]]></component>
+}</component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="C:\Users\ajbal\Downloads\SYSC 3303\SYSC3303_A3-5\src\main" />
+    </key>
+    <key name="CreateTestDialog.Recents.Supers">
+      <recent name="" />
+    </key>
+    <key name="CreateTestDialog.RecentsKey">
+      <recent name="" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Application.FloorStart">
+    <configuration name="ElevatorStart" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="ElevatorStart" />
+      <module name="SYSC3303_A3-5" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="FloorStart" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="FloorStart" />
+      <module name="SYSC3303_A3-5" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="Scheduler" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="Scheduler" />
+      <module name="SYSC3303_A3-5" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="All in SYSC3303_A3-5" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="SYSC3303_A3-5" />
+      <option name="PACKAGE_NAME" value="" />
+      <option name="TEST_OBJECT" value="package" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <configuration name="ElevatorTest" type="JUnit" factoryName="JUnit" temporary="true" nameIsGenerated="true">
+      <module name="SYSC3303_A3-5" />
+      <option name="PACKAGE_NAME" value="" />
+      <option name="MAIN_CLASS_NAME" value="ElevatorTest" />
+      <option name="TEST_OBJECT" value="class" />
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Application.FloorStart" />
+        <item itemvalue="Application.ElevatorStart" />
+        <item itemvalue="Application.Scheduler" />
+        <item itemvalue="JUnit.All in SYSC3303_A3-5" />
+        <item itemvalue="JUnit.ElevatorTest" />
+      </list>
+    </recent_temporary>
+  </component>
   <component name="SharedIndexes">
     <attachedChunks>
       <set>
-        <option value="jdk-16.0.2-corretto-16.0.2-4caba194b151-cab9e76a" />
+        <option value="jdk-21.0.2-corretto-21.0.2-4caba194b151-51586f01" />
       </set>
     </attachedChunks>
   </component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
-      <changelist id="6577ad73-dc14-4e44-b1b7-69fc5936d033" name="Changes" comment="" />
-      <created>1711646801000</created>
+      <changelist id="7acb900f-0d72-49cc-a763-927568e22128" name="Changes" comment="" />
+      <created>1706668241538</created>
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
-      <updated>1711646801000</updated>
+      <updated>1706668241538</updated>
     </task>
+    <task id="LOCAL-00001" summary="Configured project structure (I think)">
+      <option name="closed" value="true" />
+      <created>1706799197535</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1706799197535</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Created format for the requests">
+      <option name="closed" value="true" />
+      <created>1706802493912</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1706802493912</updated>
+    </task>
+    <task id="LOCAL-00003" summary="Started with scheduler and set up request buffers">
+      <option name="closed" value="true" />
+      <created>1706827936781</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1706827936781</updated>
+    </task>
+    <task id="LOCAL-00004" summary="Set up scheduler program">
+      <option name="closed" value="true" />
+      <created>1706830127252</created>
+      <option name="number" value="00004" />
+      <option name="presentableId" value="LOCAL-00004" />
+      <option name="project" value="LOCAL" />
+      <updated>1706830127253</updated>
+    </task>
+    <task id="LOCAL-00005" summary="Added test file and changed Elevator file name">
+      <option name="closed" value="true" />
+      <created>1708531244127</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1708531244127</updated>
+    </task>
+    <task id="LOCAL-00006" summary="Added enum">
+      <option name="closed" value="true" />
+      <created>1708533253904</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1708533253904</updated>
+    </task>
+    <task id="LOCAL-00007" summary="Updated naming of request fields">
+      <option name="closed" value="true" />
+      <created>1708703172049</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1708703172049</updated>
+    </task>
+    <task id="LOCAL-00008" summary="Changed inputs and cleaned up termination of program">
+      <option name="closed" value="true" />
+      <created>1708714587568</created>
+      <option name="number" value="00008" />
+      <option name="presentableId" value="LOCAL-00008" />
+      <option name="project" value="LOCAL" />
+      <updated>1708714587568</updated>
+    </task>
+    <task id="LOCAL-00009" summary="Fixed input file and changed scheduler for destination floors to be the car button">
+      <option name="closed" value="true" />
+      <created>1708716295529</created>
+      <option name="number" value="00009" />
+      <option name="presentableId" value="LOCAL-00009" />
+      <option name="project" value="LOCAL" />
+      <updated>1708716295529</updated>
+    </task>
+    <task id="LOCAL-00010" summary="Added fromString() methods which should allow for easy conversion from bytes[] to Notification/Request when sending using UDP">
+      <option name="closed" value="true" />
+      <created>1710210734601</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1710210734601</updated>
+    </task>
+    <task id="LOCAL-00011" summary="Translated iteration 2 code to working through RMI. See Discord for detailed description of changes">
+      <option name="closed" value="true" />
+      <created>1710612235734</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1710612235734</updated>
+    </task>
+    <task id="LOCAL-00012" summary="Some problems fixed">
+      <option name="closed" value="true" />
+      <created>1710711357992</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1710711357992</updated>
+    </task>
+    <task id="LOCAL-00013" summary="Added UML">
+      <option name="closed" value="true" />
+      <created>1710721912028</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1710721912028</updated>
+    </task>
+    <task id="LOCAL-00014" summary="Added UML class diagram">
+      <option name="closed" value="true" />
+      <created>1710722311120</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1710722311120</updated>
+    </task>
+    <task id="LOCAL-00015" summary="Fixed code format added to the project">
+      <option name="closed" value="true" />
+      <created>1711505980655</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1711505980655</updated>
+    </task>
+    <task id="LOCAL-00016" summary="Added proper test folder and sample (dummy) test">
+      <option name="closed" value="true" />
+      <created>1711506349820</created>
+      <option name="number" value="00016" />
+      <option name="presentableId" value="LOCAL-00016" />
+      <option name="project" value="LOCAL" />
+      <updated>1711506349820</updated>
+    </task>
+    <task id="LOCAL-00017" summary="Updated input file with data to get multiple elevators involved">
+      <option name="closed" value="true" />
+      <created>1711827919228</created>
+      <option name="number" value="00017" />
+      <option name="presentableId" value="LOCAL-00017" />
+      <option name="project" value="LOCAL" />
+      <updated>1711827919228</updated>
+    </task>
+    <task id="LOCAL-00018" summary="Fixed so that tests run">
+      <option name="closed" value="true" />
+      <created>1712022111276</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1712022111276</updated>
+    </task>
+    <task id="LOCAL-00019" summary="Sending the Floor the Elevator number that arrives">
+      <option name="closed" value="true" />
+      <created>1712023883011</created>
+      <option name="number" value="00019" />
+      <option name="presentableId" value="LOCAL-00019" />
+      <option name="project" value="LOCAL" />
+      <updated>1712023883011</updated>
+    </task>
+    <task id="LOCAL-00020" summary="Fixed format of Time in InputFile">
+      <option name="closed" value="true" />
+      <created>1712026690941</created>
+      <option name="number" value="00020" />
+      <option name="presentableId" value="LOCAL-00020" />
+      <option name="project" value="LOCAL" />
+      <updated>1712026690941</updated>
+    </task>
+    <task id="LOCAL-00021" summary="Fixed tests that were broken because of time">
+      <option name="closed" value="true" />
+      <created>1712027097722</created>
+      <option name="number" value="00021" />
+      <option name="presentableId" value="LOCAL-00021" />
+      <option name="project" value="LOCAL" />
+      <updated>1712027097722</updated>
+    </task>
+    <task id="LOCAL-00022" summary="Added in printed end time and program duration">
+      <option name="closed" value="true" />
+      <created>1712081065946</created>
+      <option name="number" value="00022" />
+      <option name="presentableId" value="LOCAL-00022" />
+      <option name="project" value="LOCAL" />
+      <updated>1712081065946</updated>
+    </task>
+    <task id="LOCAL-00023" summary="Updated Elevator values to match the professor's posted values">
+      <option name="closed" value="true" />
+      <created>1712084707065</created>
+      <option name="number" value="00023" />
+      <option name="presentableId" value="LOCAL-00023" />
+      <option name="project" value="LOCAL" />
+      <updated>1712084707065</updated>
+    </task>
+    <option name="localTasksCounter" value="24" />
     <servers />
   </component>
-  <component name="XDebuggerManager">
-    <breakpoint-manager>
-      <breakpoints>
-        <line-breakpoint enabled="true" type="java-line">
-          <url>file://$PROJECT_DIR$/src/Scheduler.java</url>
-          <line>122</line>
-          <option name="timeStamp" value="2" />
-        </line-breakpoint>
-        <breakpoint enabled="true" type="java-exception">
-          <properties class="java.lang.IndexOutOfBoundsException" package="java.lang" />
-          <option name="timeStamp" value="3" />
-        </breakpoint>
-      </breakpoints>
-    </breakpoint-manager>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <option name="ADD_EXTERNAL_FILES_SILENTLY" value="true" />
+    <MESSAGE value="Merge pull request #1 from 4letterfruit/alan_readme&#10;&#10;wrote alan in readme" />
+    <MESSAGE value="Configured project structure (I think)" />
+    <MESSAGE value="Created format for the requests" />
+    <MESSAGE value="Started with scheduler and set up request buffers" />
+    <MESSAGE value="Set up scheduler program" />
+    <MESSAGE value="Added test file and changed Elevator file name" />
+    <MESSAGE value="Added enum" />
+    <MESSAGE value="Updated naming of request fields" />
+    <MESSAGE value="Changed inputs and cleaned up termination of program" />
+    <MESSAGE value="Fixed input file and changed scheduler for destination floors to be more accurate" />
+    <MESSAGE value="Fixed input file and changed scheduler for destination floors to be the car button" />
+    <MESSAGE value="Added fromString() methods which should allow for easy conversion from bytes[] to Notification/Request when sending using UDP" />
+    <MESSAGE value="Translated iteration 2 code to working through RMI. See Discord for detailed description of changes" />
+    <MESSAGE value="Some problems fixed" />
+    <MESSAGE value="Added UML" />
+    <MESSAGE value="Added UML class diagram" />
+    <MESSAGE value="Fixed code format added to the project" />
+    <MESSAGE value="Added proper test folder and sample (dummy) test" />
+    <MESSAGE value="Updated input file with data to get multiple elevators involved" />
+    <MESSAGE value="Fixed so that tests run" />
+    <MESSAGE value="Sending the Floor the Elevator number that arrives" />
+    <MESSAGE value="Fixed format of Time in InputFile" />
+    <MESSAGE value="Fixed tests that were broken because of time" />
+    <MESSAGE value="Added in printed end time and program duration" />
+    <MESSAGE value="Updated Elevator values to match the professor's posted values" />
+    <option name="LAST_COMMIT_MESSAGE" value="Updated Elevator values to match the professor's posted values" />
   </component>
 </project>
