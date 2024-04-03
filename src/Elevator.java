@@ -100,7 +100,8 @@ public class Elevator implements Runnable{
     }
 
     public void sendStatus() throws RemoteException{
-        if (!respond) return; // not currently responding, simulating faults
+//        System.out.println("sending status");
+        if (!respond) return;
 
         try{
             synchronized (toScheduler) {
@@ -136,8 +137,7 @@ public class Elevator implements Runnable{
             switch (currentState)
             {
                 case MOVING:
-                    if (!respond) return; // skip until we're responsive again, don't move without updating status for scheduler
-
+                    if (!respond) return; // skip until we're responsive again, only move if we're letting the scheduler know
                     applyMovement();
                     sendStatus();
                     Thread.sleep(currentState.getSleepTime());
