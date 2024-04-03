@@ -6,6 +6,8 @@ Anand Balaram 101217776 Rewrote/fixed code to get complete iteration 3 functiona
 
 Alan Tang 101182160 Wrote fault handling code
 
+Raaghavan Pushpanathan 101117063 JUnit Testing
+
 <ins>Iteration 3</ins>
 
 Alan Tang 101182160 Responsible for implementing UDP to start programs separately and connect sockets with a changeable number of floors/elevators. Updating Scheduler State Machine Diagram
