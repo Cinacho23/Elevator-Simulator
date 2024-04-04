@@ -141,7 +141,7 @@ public class Scheduler implements Runnable {
             }
             unServicedRequest = -1;
         }
-        System.out.println("Active Requests Empty? " + activeRequests.isEmpty());
+        //System.out.println("Active Requests Empty? " + activeRequests.isEmpty());
         if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
             Duration currentProgramDuration = Duration.between(actualProgramStartScheduler, LocalTime.now());
             LocalTime currentRelativeTime = firstRequestTime.plus(currentProgramDuration);
