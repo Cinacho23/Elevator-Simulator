@@ -139,7 +139,13 @@ public class Elevator implements Runnable{
             switch (currentState)
             {
                 case MOVING:
-                    if (!respond) return; // skip until we're responsive again, only move if we're letting the scheduler know
+                    if (!respond)
+                    {
+                        // skip until we're responsive again, only move if we're letting the scheduler know
+                        // delay a bit so the scheduler isn't completely flooded with attempts before timeout
+                        Thread.sleep(1000);
+                        return;
+                    }
                     applyMovement();
                     sendStatus();
                     Thread.sleep(currentState.getSleepTime());

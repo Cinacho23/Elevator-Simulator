@@ -320,7 +320,8 @@ public class Scheduler implements Runnable {
         int[] removeList = new int[ElevatorStart.NUM_ELEVATORS];
         // check if any of the timers have expired
         // their values are the time we expect a response by
-        Set<Map.Entry<Integer, LocalTime>> entries = elevatorTimers.entrySet();
+        // create a copy of the entries so we can modify the actual map
+        Set<Map.Entry<Integer, LocalTime>> entries = new HashSet<>(elevatorTimers.entrySet());
         for (Map.Entry<Integer, LocalTime> timer : entries)
         {
             if (LocalTime.now().isAfter(timer.getValue()))
