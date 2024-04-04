@@ -134,7 +134,6 @@ public class Scheduler implements Runnable {
             try
             {
                 assignToElevator(closestElevatorStatus, request);
-                elevatorStatuses.get(closestElevatorStatus.getNumber() - 1).setDestinationFloor(request.getDestinationFloor());
             }catch (Exception e)
             {
                 // happens when there is no closestElevatorStatus
@@ -159,15 +158,41 @@ public class Scheduler implements Runnable {
         int score = 0;
 
         //ELEVATOR IS ON DESTINATION FLOOR
-        if (status.getCurrentFloor() == sourceFloor && status.getCurrentState() == Elevator.ElevatorState.IDLE) { //check if elevator is already at destination
+        if (status.getCurrentFloor() == sourceFloor && (status.getCurrentState() == Elevator.ElevatorState.IDLE || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is already at destination
             score = -1;
 
             //ELEVATOR IS ON ITS WAY TO/PASSING BY DESTINATION FLOOR
-        } else if (status.getCurrentFloor() > sourceFloor && status.getMovement() == Elevator.ElevatorMovement.DOWN && (status.getCurrentState() == Elevator.ElevatorState.MOVING || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is above the destination and is on its way down
-            score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 - 1; //assign the amount of floors it has to pass through *10 //-1 because it has the highest priority if distance is the same
-        } else if (status.getCurrentFloor() < sourceFloor && status.getMovement() == Elevator.ElevatorMovement.UP && (status.getCurrentState() == Elevator.ElevatorState.MOVING || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is below the destination and is on its way up
-            score = Math.abs(sourceFloor - status.getCurrentFloor()) * 10 - 1; //assign the amount of floors it has to pass through *10 //-1 because it has the highest priority if distance is the same
-
+        } else if ((status.getCurrentFloor() > sourceFloor && status.getMovement() == Elevator.ElevatorMovement.DOWN && status.getCurrentState() == Elevator.ElevatorState.MOVING) ||
+                (status.getCurrentFloor() < sourceFloor && status.getMovement() == Elevator.ElevatorMovement.UP && status.getCurrentState() == Elevator.ElevatorState.MOVING)) { //check if elevator is above/below the destination and is on its way down/up
+            if(status.getCurrentFloor() > sourceFloor) { //check if elevator is above source floor
+                if(status.getDestinationFloor() > sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 60; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 - 1; //on the way to prior destination
+                }
+            } else {
+                if (status.getDestinationFloor() < sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 60; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 - 1; //on the way to prior destination
+                }
+            }
+            //ELEVATOR IS ON ITS WAY TO/PASSING BY DESTINATION FLOOR AND DOORS ARE OPEN
+        } else if ((status.getCurrentFloor() > sourceFloor && status.getDestinationFloor() <= status.getCurrentFloor() && (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) ||
+                (status.getCurrentFloor() < sourceFloor && status.getDestinationFloor() >= status.getCurrentFloor() && (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN))) { //check if elevator is above/below the destination and its doors are open
+            if (status.getCurrentFloor() > sourceFloor) { //check if elevator is above source floor
+                if (status.getDestinationFloor() > sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 120; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 61; //on the way to prior destination
+                }
+            } else { //elevator is below source floor
+                if (status.getDestinationFloor() < sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 120; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 61; //on the way to prior destination
+                }
+            }
             //Prioritizing moving ones over idle ones if they are the same amount floors away from the destination floor
 
             //ELEVATOR IS IDLE AND ON DIFFERENT FLOOR
@@ -181,10 +206,10 @@ public class Scheduler implements Runnable {
             score = (Math.abs(status.getDestinationFloor() - status.getCurrentFloor()) + Math.abs(status.getDestinationFloor() - sourceFloor)) * 10; //assign the amount of floors it has to pass throught after reaching inital destination then going to destination*10
 
             //ELEVATOR IS ON DEST FLOOR BUT ALREADY MOVING TO DIFFERENT FLOOR
-        } else if (status.getCurrentFloor() == sourceFloor && (status.getCurrentState() == Elevator.ElevatorState.MOVING || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is on the destination floor but already moving
+        } else if (status.getCurrentFloor() == sourceFloor && status.getCurrentState() == Elevator.ElevatorState.MOVING) { //check if elevator is on the destination floor but already moving
             score = (Math.abs(status.getCurrentFloor() - status.getDestinationFloor()) + Math.abs(status.getDestinationFloor() - status.getCurrentFloor())) * 10; //assign the amount of floors it has to pass throught after reaching inital destination then going to destination*10
         } else {
-            score = 100; //default score if elevator is bugged
+            score = Integer.MAX_VALUE; //default score if elevator is bugged
         }
         return score;
     }
@@ -262,6 +287,11 @@ public class Scheduler implements Runnable {
         Command command = new Command(state, movement);
         toElevators.get(elevatorStatus.getNumber()-1).put(command);
         System.out.println("Sent Command: " + command + " to Elevator " + elevatorStatus.getNumber());
+        if(requestPair.isPickedUp()){
+            elevatorStatus.setDestinationFloor(request.getDestinationFloor());
+        } else {
+            elevatorStatus.setDestinationFloor(request.getSourceFloor());
+        }
     }
 
     public void commandElevators() throws RemoteException{
