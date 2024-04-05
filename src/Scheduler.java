@@ -60,6 +60,7 @@ public class Scheduler implements Runnable {
             System.out.println("Got Request: " + getRequest);
             if(getRequest.isLastRequest()){
                 receivedLastRequest = true;
+                System.out.println("Received last request");
             }
             unServicedRequest = activeRequests.size();
             activeRequests.add(getRequest);
@@ -141,7 +142,10 @@ public class Scheduler implements Runnable {
             }
             unServicedRequest = -1;
         }
-        //System.out.println("Active Requests Empty? " + activeRequests.isEmpty());
+        checkEndOfProgram();
+    }
+
+    public void checkEndOfProgram(){
         if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
             Duration currentProgramDuration = Duration.between(actualProgramStartScheduler, LocalTime.now());
             LocalTime currentRelativeTime = firstRequestTime.plus(currentProgramDuration);
@@ -360,6 +364,7 @@ public class Scheduler implements Runnable {
                     toElevators.get(elevatorId-1).put(shutdownCommand);
                     System.out.printf("HARD FAULT: Shutting down elevator %d\n", elevatorId);
                     elevatorTimers.remove(elevatorId);
+                    activeRequests.remove(elevatorRequests.get(elevatorId-1).get(0).getRequest());
                     // set shutdown immediately.
                     elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
                     break;

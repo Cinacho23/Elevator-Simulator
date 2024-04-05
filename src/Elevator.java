@@ -14,7 +14,7 @@ public class Elevator implements Runnable{
     private boolean respond;
     public enum ElevatorState{
         IDLE(1000),
-        DOORS_OPEN(3000 + 50000 + 3000),
+        DOORS_OPEN(3000 + 5000 + 3000),
         MOVING(10000),
 
         TRANSIENT_FAULT(20000),
