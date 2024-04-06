@@ -20,6 +20,7 @@ public class Scheduler implements Runnable {
     private LocalTime actualProgramStartScheduler;
     private boolean receivedLastRequest = false;
     private boolean doneRequests = false;
+    private int numMovements = 0;
     private ArrayList<ElevatorStatus> elevatorStatuses;
     private HashMap<Integer, LocalTime> elevatorTimers; // key = Elevator (placed once status is moving/open) // val is time when it was placed
 
@@ -154,6 +155,7 @@ public class Scheduler implements Runnable {
             //Duration requestDuration = Duration.between(FloorStart.getFirstRequestTime(), requests.get(0).getTime());
             System.out.println("Finished last Request at " + formattedTime);
             System.out.println("Program Duration: " + currentProgramDuration.toSeconds() + " seconds");
+            System.out.println("Total Number of Elevator Movements: " + numMovements);
             doneRequests = true;
         }
     }
@@ -256,10 +258,12 @@ public class Scheduler implements Runnable {
         if(elevatorStatus.getCurrentFloor() > requestFloor){
             state = Elevator.ElevatorState.MOVING;
             movement = Elevator.ElevatorMovement.DOWN;
+            numMovements++;
         }
         else if(elevatorStatus.getCurrentFloor() < requestFloor){
             state = Elevator.ElevatorState.MOVING;
             movement = Elevator.ElevatorMovement.UP;
+            numMovements++;
         }
         else{
             state = Elevator.ElevatorState.DOORS_OPEN;
