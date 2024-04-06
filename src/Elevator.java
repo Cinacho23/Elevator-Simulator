@@ -3,6 +3,7 @@ import java.rmi.RemoteException;
 public class Elevator implements Runnable{
     private final int number;
     private int currentFloor;
+    private int destinationFloor;
     private ElevatorState currentState = ElevatorState.IDLE;
     private ElevatorMovement currentDirection = ElevatorMovement.STOP;
     private ElevatorStatus currentStatus;
@@ -13,8 +14,8 @@ public class Elevator implements Runnable{
     private boolean respond;
     public enum ElevatorState{
         IDLE(1000),
-        DOORS_OPEN(10900),
-        MOVING(8627),
+        DOORS_OPEN(3000 + 5000 + 3000),
+        MOVING(10000),
 
         TRANSIENT_FAULT(20000),
         HARD_FAULT(20000),
@@ -22,12 +23,12 @@ public class Elevator implements Runnable{
 
 
         private final int sleepTime;
-         ElevatorState(int sleepTime){
-             this.sleepTime = sleepTime;
-         }
-         public int getSleepTime(){
-             return sleepTime;
-         }
+        ElevatorState(int sleepTime){
+            this.sleepTime = sleepTime;
+        }
+        public int getSleepTime(){
+            return sleepTime;
+        }
     }
     public enum ElevatorMovement{
         UP,
@@ -37,9 +38,10 @@ public class Elevator implements Runnable{
     public Elevator(int number, SharedDataInterface<ElevatorStatus> toScheduler, SharedDataInterface<Command> fromScheduler){
         this.number = number;
         currentFloor = 1;
+        destinationFloor = 1;
         this.toScheduler = toScheduler;
         this.fromScheduler = fromScheduler;
-        currentStatus = new ElevatorStatus(number, currentFloor, currentState, currentDirection);
+        currentStatus = new ElevatorStatus(number, currentFloor, destinationFloor, currentState, currentDirection);
 
         shutdown = false; // keeps the thread alive
         respond = true; // turns off when we get a hard fault
@@ -106,7 +108,7 @@ public class Elevator implements Runnable{
         try{
             synchronized (toScheduler) {
                 toScheduler.remove(currentStatus);
-                currentStatus = new ElevatorStatus(number, currentFloor, currentState, currentDirection);
+                currentStatus = new ElevatorStatus(number, currentFloor, destinationFloor, currentState, currentDirection);
                 toScheduler.put(currentStatus);
             }
         } catch (RemoteException e){
@@ -137,6 +139,13 @@ public class Elevator implements Runnable{
             switch (currentState)
             {
                 case MOVING:
+                    if (!respond)
+                    {
+                        // skip until we're responsive again, only move if we're letting the scheduler know
+                        // delay a bit so the scheduler isn't completely flooded with attempts before timeout
+                        Thread.sleep(1000);
+                        return;
+                    }
                     applyMovement();
                     sendStatus();
                     Thread.sleep(currentState.getSleepTime());
@@ -147,7 +156,8 @@ public class Elevator implements Runnable{
                     setCurrentState(ElevatorState.DOORS_OPEN); // status to send scheduler to start its timer
                     currentDirection = ElevatorMovement.STOP;
                     sendStatus(); // send state as though the elevator opened its doors
-                    Thread.sleep(ElevatorState.TRANSIENT_FAULT.getSleepTime()); // sleep longer than doorsopen should take
+
+                    respond = false; // stop responding until next open_door request
                     break;
                 case HARD_FAULT:
                     // act as though moving but sensor broke/didn't trigger
@@ -155,6 +165,9 @@ public class Elevator implements Runnable{
                     sendStatus();
                     respond = false;
                     break;
+                case DOORS_OPEN:
+                    respond = true; // in the case of a transient fault, get respond = true again
+                    // no need to break, handle regularly
                 default: // other cases such as open doors or idle
                     sendStatus();
                     Thread.sleep(currentState.getSleepTime());
