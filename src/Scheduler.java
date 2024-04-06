@@ -2,7 +2,9 @@ import java.net.MalformedURLException;
 import java.rmi.Naming;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
+import java.time.Duration;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class Scheduler implements Runnable {
@@ -14,12 +16,17 @@ public class Scheduler implements Runnable {
     private final ArrayList<Request> activeRequests;
     private final ArrayList<ArrayList<RequestPickedUpPair>> elevatorRequests; // index is for elevator number, then next ArrayList stores the requests in sequential order
     private int unServicedRequest = -1;
+    private LocalTime firstRequestTime;
+    private LocalTime actualProgramStartScheduler;
+    private boolean receivedLastRequest = false;
+    private boolean doneRequests = false;
     private ArrayList<ElevatorStatus> elevatorStatuses;
     private HashMap<Integer, LocalTime> elevatorTimers; // key = Elevator (placed once status is moving/open) // val is time when it was placed
 
     // the amount of time we'll wait in seconds before throwing a fault
     private final int openTime = (Elevator.ElevatorState.DOORS_OPEN.getSleepTime()/1000) + 5;
     private final int moveTime = (Elevator.ElevatorState.MOVING.getSleepTime()/1000) + 5;
+    private GUI gui;
 
 
     public enum SchedulerState {
@@ -41,13 +48,24 @@ public class Scheduler implements Runnable {
             elevatorRequests.add(new ArrayList<>());
             elevatorStatuses.add(null);
         }
+        gui = new GUI();
     }
 
     private void getRequest() throws RemoteException{
         Request getRequest = fromFloors.remove();
+        // Getting request
         if (getRequest != null) {
+            if(firstRequestTime == null){
+                firstRequestTime = getRequest.getTime();
+                actualProgramStartScheduler = LocalTime.now();
+            }
             System.out.println();
             System.out.println("Got Request: " + getRequest);
+            gui.handleFloorButtonPressed(getRequest.getSourceFloor(), getRequest.getDirection().toString());
+            if(getRequest.isLastRequest()){
+                receivedLastRequest = true;
+                System.out.println("Received last request");
+            }
             unServicedRequest = activeRequests.size();
             activeRequests.add(getRequest);
         }
@@ -64,6 +82,7 @@ public class Scheduler implements Runnable {
                 elevatorStatuses.set((status.getNumber() - 1), status); // update elevator status
                 System.out.println();
                 System.out.println("Got status for Elevator " + status.getNumber() + ": " + status);
+                gui.handleUpdateElevator(status.getNumber(), status.getCurrentFloor(), status.getCurrentState());
 
                 // when a status is received, clear the existing timers
                 // no need to adjust index because this is a hashmap
@@ -103,16 +122,18 @@ public class Scheduler implements Runnable {
         if(unServicedRequest != -1) {
             Request request = activeRequests.get(unServicedRequest);
             Iterator<ElevatorStatus> iterator = elevatorStatuses.iterator();
-            int leastDistance = FloorStart.NUM_FLOORS;
+            //int leastDistance = FloorStart.NUM_FLOORS;
+            int lowestScore = Integer.MAX_VALUE;
             ElevatorStatus closestElevatorStatus = null;
             while (iterator.hasNext()) {
                 ElevatorStatus status = iterator.next();
                 if (status.getCurrentState() != Elevator.ElevatorState.SHUTDOWN)
                 {
-                    int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
-                    if (distance < leastDistance){
+                    //int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
+                    int score = calculateScore(status, request.getSourceFloor());
+                    if (score < lowestScore){
                         closestElevatorStatus = status;
-                        leastDistance = distance;
+                        lowestScore = score;
                     }
                 }
             }
@@ -126,6 +147,86 @@ public class Scheduler implements Runnable {
             }
             unServicedRequest = -1;
         }
+        checkEndOfProgram();
+    }
+
+    public void checkEndOfProgram(){
+        if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
+            Duration currentProgramDuration = Duration.between(actualProgramStartScheduler, LocalTime.now());
+            LocalTime currentRelativeTime = firstRequestTime.plus(currentProgramDuration);
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+            String formattedTime = currentRelativeTime.format(formatter);
+            //Duration requestDuration = Duration.between(FloorStart.getFirstRequestTime(), requests.get(0).getTime());
+            System.out.println("Finished last Request at " + formattedTime);
+            System.out.println("Program Duration: " + currentProgramDuration.toSeconds() + " seconds");
+            gui.handleCompletedTime(currentProgramDuration);
+            doneRequests = true;
+        }
+    }
+
+    public int calculateScore(ElevatorStatus status, int sourceFloor) {
+        int score = 0;
+
+        //ELEVATOR IS ON DESTINATION FLOOR
+        if (status.getCurrentFloor() == sourceFloor && (status.getCurrentState() == Elevator.ElevatorState.IDLE || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is already at destination
+            score = -1;
+
+            //ELEVATOR IS ON ITS WAY TO/PASSING BY DESTINATION FLOOR
+        } else if ((status.getCurrentFloor() > sourceFloor && status.getMovement() == Elevator.ElevatorMovement.DOWN && status.getCurrentState() == Elevator.ElevatorState.MOVING) ||
+                (status.getCurrentFloor() < sourceFloor && status.getMovement() == Elevator.ElevatorMovement.UP && status.getCurrentState() == Elevator.ElevatorState.MOVING)) { //check if elevator is above/below the destination and is on its way down/up
+            if(status.getCurrentFloor() > sourceFloor) { //check if elevator is above source floor
+                if(status.getDestinationFloor() > sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 60; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 - 1; //on the way to prior destination
+                }
+            } else {
+                if (status.getDestinationFloor() < sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 60; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 - 1; //on the way to prior destination
+                }
+            }
+            //ELEVATOR IS ON ITS WAY TO/PASSING BY DESTINATION FLOOR AND DOORS ARE OPEN
+        } else if ((status.getCurrentFloor() > sourceFloor && status.getDestinationFloor() <= status.getCurrentFloor() && (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) ||
+                (status.getCurrentFloor() < sourceFloor && status.getDestinationFloor() >= status.getCurrentFloor() && (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN))) { //check if elevator is above/below the destination and its doors are open
+            if (status.getCurrentFloor() > sourceFloor) { //check if elevator is above source floor
+                if (status.getDestinationFloor() > sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 120; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 61; //on the way to prior destination
+                }
+            } else { //elevator is below source floor
+                if (status.getDestinationFloor() < sourceFloor) { //elevator is going to a floor before reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 120; //assign the amount of floors it has to pass through *10 //+120 because it has a stop
+                } else { //elevator is going to a floor after reaching source floor
+                    score = Math.abs(status.getCurrentFloor() - sourceFloor) * 10 + 61; //on the way to prior destination
+                }
+            }
+            //Prioritizing moving ones over idle ones if they are the same amount floors away from the destination floor
+
+            //ELEVATOR IS IDLE AND ON DIFFERENT FLOOR
+        } else if (status.getCurrentFloor() != sourceFloor && status.getCurrentState() == Elevator.ElevatorState.IDLE) { //check if elevator is idle and on different floor
+            score = Math.abs(sourceFloor - status.getCurrentFloor()) * 10; //assign the amount of floors it has to pass through *10
+
+            //ELEVATOR IS GOING OPPOSITE DIRECTION OF DESTINATION FLOOR
+        } else if (status.getCurrentFloor() < sourceFloor && status.getMovement() == Elevator.ElevatorMovement.DOWN && (status.getCurrentState() == Elevator.ElevatorState.MOVING || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is above the destination and is on its way down
+            score = (Math.abs(sourceFloor - status.getCurrentFloor()) + Math.abs(sourceFloor - status.getDestinationFloor())) * 10; //assign the amount of floors it has to pass throught after reaching inital destination then going to destination*10
+        } else if (status.getCurrentFloor() > sourceFloor && status.getMovement() == Elevator.ElevatorMovement.UP && (status.getCurrentState() == Elevator.ElevatorState.MOVING || status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) { //check if elevator is below the destination and is on its way up
+            score = (Math.abs(status.getDestinationFloor() - status.getCurrentFloor()) + Math.abs(status.getDestinationFloor() - sourceFloor)) * 10; //assign the amount of floors it has to pass throught after reaching inital destination then going to destination*10
+
+        } else if ((status.getCurrentFloor() > sourceFloor && status.getDestinationFloor() >= status.getCurrentFloor() && (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)) ||
+                (status.getCurrentFloor() < sourceFloor && status.getDestinationFloor() <= status.getCurrentFloor() && (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN))) { //check if elevator is above/below the destination and its doors are open
+            score = (Math.abs(status.getCurrentFloor() - status.getDestinationFloor()) + Math.abs(status.getDestinationFloor() - sourceFloor)) * 10 + 120;
+            //Prioritizing moving ones over idle ones if they are the same amount floors away from the destination floor
+
+            //ELEVATOR IS ON DEST FLOOR BUT ALREADY MOVING TO DIFFERENT FLOOR
+        } else if (status.getCurrentFloor() == sourceFloor && status.getCurrentState() == Elevator.ElevatorState.MOVING) { //check if elevator is on the destination floor but already moving
+            score = (Math.abs(status.getCurrentFloor() - status.getDestinationFloor()) + Math.abs(status.getDestinationFloor() - status.getCurrentFloor())) * 10; //assign the amount of floors it has to pass throught after reaching inital destination then going to destination*10
+        } else {
+            score = Integer.MAX_VALUE; //default score if elevator is bugged
+        }
+        return score;
     }
 
     private void assignToElevator(ElevatorStatus elevatorStatus, Request request) throws RemoteException{
@@ -151,6 +252,7 @@ public class Scheduler implements Runnable {
         Elevator.ElevatorMovement movement;
         int requestFloor;
         if (requestPair.isPickedUp()){
+
             requestFloor = request.getDestinationFloor();
         }
         else{
@@ -173,9 +275,12 @@ public class Scheduler implements Runnable {
             if(requestPair.isPickedUp()){
                 elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
                 activeRequests.remove(request);
+                gui.removeCarButtonPressed(elevatorStatus.getNumber(), request.getDestinationFloor());
             }
             else{
+                gui.handleCarButtonPressed(elevatorStatus.getNumber(), request.getDestinationFloor());
                 requestPair.setPickedUp(true);
+                gui.removeFloorButtonPressed(request.getSourceFloor(), request.getDirection().toString());
             }
         }
 
@@ -194,13 +299,18 @@ public class Scheduler implements Runnable {
                 default:
                     System.out.println("Error: Fault value " + fault + " found, state not changing");
             }
-            elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
-            activeRequests.remove(request);
+
+            request.clearFault(); // remove the fault so it gets treated like a regular request in the future
         }
 
         Command command = new Command(state, movement);
         toElevators.get(elevatorStatus.getNumber()-1).put(command);
         System.out.println("Sent Command: " + command + " to Elevator " + elevatorStatus.getNumber());
+        if(requestPair.isPickedUp()){
+            elevatorStatus.setDestinationFloor(request.getDestinationFloor());
+        } else {
+            elevatorStatus.setDestinationFloor(request.getSourceFloor());
+        }
     }
 
     public void commandElevators() throws RemoteException{
@@ -229,7 +339,8 @@ public class Scheduler implements Runnable {
         int[] removeList = new int[ElevatorStart.NUM_ELEVATORS];
         // check if any of the timers have expired
         // their values are the time we expect a response by
-        Set<Map.Entry<Integer, LocalTime>> entries = elevatorTimers.entrySet();
+        // create a copy of the entries so we can modify the actual map
+        Set<Map.Entry<Integer, LocalTime>> entries = new HashSet<>(elevatorTimers.entrySet());
         for (Map.Entry<Integer, LocalTime> timer : entries)
         {
             if (LocalTime.now().isAfter(timer.getValue()))
@@ -244,7 +355,6 @@ public class Scheduler implements Runnable {
     private void handleFault(int elevatorId)
     {
         ElevatorStatus status = elevatorStatuses.get(elevatorId-1); // adjust for index
-
         try
         {
             switch (status.getCurrentState())
@@ -255,6 +365,7 @@ public class Scheduler implements Runnable {
                     toElevators.get(elevatorId-1).put(openCommand);
                     elevatorTimers.put(elevatorId, LocalTime.now().plusSeconds(openTime));
                     System.out.printf("TRANSIENT FAULT: Resending elevator %d command: DOORS_OPEN\n", elevatorId);
+                    gui.handleUpdateElevator(elevatorId, status.getCurrentFloor(), Elevator.ElevatorState.TRANSIENT_FAULT);
                     break;
                 case MOVING:
                     // hard fault, tell the elevator to shut down
@@ -262,9 +373,11 @@ public class Scheduler implements Runnable {
                     Command shutdownCommand = new Command(Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP);
                     toElevators.get(elevatorId-1).put(shutdownCommand);
                     System.out.printf("HARD FAULT: Shutting down elevator %d\n", elevatorId);
+                    gui.handleUpdateElevator(elevatorId, status.getCurrentFloor(), Elevator.ElevatorState.HARD_FAULT);
                     elevatorTimers.remove(elevatorId);
+                    activeRequests.remove(elevatorRequests.get(elevatorId-1).get(0).getRequest());
                     // set shutdown immediately.
-                    elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
+                    elevatorStatuses.set(elevatorId-1, new ElevatorStatus(elevatorId-1, 0, 0, Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP));
                     break;
 
                 default:
