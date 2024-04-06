@@ -3,12 +3,14 @@ import java.io.Serializable;
 public class ElevatorStatus implements Serializable {
     private final int number;
     private final int currentFloor;
+    private int destinationFloor;
     private final Elevator.ElevatorState currentState;
     private final Elevator.ElevatorMovement movement;
 
-    public ElevatorStatus(int number, int currentFloor, Elevator.ElevatorState currentState, Elevator.ElevatorMovement movement){
+    public ElevatorStatus(int number, int currentFloor, int destinationFloor, Elevator.ElevatorState currentState, Elevator.ElevatorMovement movement){
         this.number = number;
         this.currentFloor = currentFloor;
+        this.destinationFloor = destinationFloor;
         this.currentState = currentState;
         this.movement = movement;
     }
@@ -18,6 +20,9 @@ public class ElevatorStatus implements Serializable {
     public int getCurrentFloor() {
         return currentFloor;
     }
+
+    public int getDestinationFloor() { return destinationFloor; }
+    public void setDestinationFloor(int destinationFloor) { this.destinationFloor = destinationFloor; }
 
     public Elevator.ElevatorState getCurrentState() {
         return currentState;
