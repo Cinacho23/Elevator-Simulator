@@ -4,6 +4,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 
 public class InputParser {
     public static ArrayList<Request> parseFile(File file) {
@@ -20,7 +21,7 @@ public class InputParser {
                     int destinationFloor = Integer.parseInt(parts[3]);
                     int fault = Integer.parseInt(parts[4]);
 
-                    Request request = new Request(time, sourceFloor, direction, destinationFloor, fault);
+                    Request request = new Request(time, sourceFloor, direction, destinationFloor, fault, false);
                     requests.add(request);
                 }
             }
@@ -28,7 +29,8 @@ public class InputParser {
             e.printStackTrace();
             System.exit(1);
         }
-
+        requests.sort(Comparator.comparing(Request::getTime));
+        requests.get(requests.size()-1).setIsLastRequest(true);
         return requests;
     }
 }
