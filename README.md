@@ -6,6 +6,8 @@ Anand Balaram 101217776 Changed time format of program, made the Scheduler tell 
 
 Alan Tang 101182160 Transient fault bugfixing
 
+Antonio Cinotti Ballarte 101181965 Created the GUI
+
 <ins>Iteration 4</ins>
 
 Anand Balaram 101217776 Rewrote/fixed code to get complete iteration 3 functionality
@@ -13,6 +15,8 @@ Anand Balaram 101217776 Rewrote/fixed code to get complete iteration 3 functiona
 Alan Tang 101182160 Wrote fault handling code
 
 Raaghavan Pushpanathan 101117063 JUnit Testing
+
+Antonio Cinotti Ballarte 101181965 Created UML class diagram and sequence diagram
 
 <ins>Iteration 3</ins>
 
