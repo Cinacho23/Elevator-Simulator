@@ -2,7 +2,6 @@ import java.io.File;
 import java.rmi.Naming;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 
 public class FloorStart {
     public static final LocalTime ACTUAL_PROGRAM_START_TIME = LocalTime.now();

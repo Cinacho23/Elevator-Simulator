@@ -69,6 +69,11 @@ public class GUI{
             elevatorNums.add(elevatorId);
         }
 
+        JLabel floorButtonLabel = new JLabel("Floor Buttons:");
+        floorButtonLabel.setBounds(900, 55, 150, 50);
+        floorButtonLabel.setFont(new Font(floorButtonLabel.getName(), Font.PLAIN, 15));
+
+        elevatorNums.add(floorButtonLabel);
         elevatorNums.add(elevatorTitle);
     }
 
@@ -87,7 +92,11 @@ public class GUI{
             floorId.setFont(new Font(floorId.getName(), Font.PLAIN, 15));
             floorNums.add(floorId);
         }
+        JLabel carButtonLabel = new JLabel("Car Buttons:");
+        carButtonLabel.setBounds(100, 506, 150, 30);
+        carButtonLabel.setFont(new Font(carButtonLabel.getName(), Font.PLAIN, 15));
 
+        floorNums.add(carButtonLabel);
         floorNums.add(floorTitle);
     }
 
@@ -248,25 +257,5 @@ public class GUI{
     public static void main(String[] args) {
         GUI gui = new GUI();
         gui.frame.setVisible(true);
-
-        gui.handleUpdateElevator(1, 1, Elevator.ElevatorState.IDLE);
-        gui.handleUpdateElevator(2, 1, Elevator.ElevatorState.IDLE);
-        gui.handleUpdateElevator(3, 1, Elevator.ElevatorState.IDLE);
-        gui.handleUpdateElevator(4, 1, Elevator.ElevatorState.IDLE);
-
-        gui.handleUpdateElevator(2, 2, Elevator.ElevatorState.MOVING);
-        gui.handleUpdateElevator(1, 22, Elevator.ElevatorState.HARD_FAULT);
-        gui.handleUpdateElevator(4, 17, Elevator.ElevatorState.SHUTDOWN);
-        gui.handleUpdateElevator(3, 7, Elevator.ElevatorState.DOORS_OPEN);
-
-        gui.handleCarButtonPressed(1, 4);
-        gui.handleCarButtonPressed(4, 4);
-        gui.handleCarButtonPressed(1, 2);
-
-        gui.handleFloorButtonPressed(4, "UP");
-        gui.handleFloorButtonPressed(12, "DOWN");
-
-        gui.removeCarButtonPressed(1, 4);
-        gui.removeFloorButtonPressed(4, "UP");
     }
 }
