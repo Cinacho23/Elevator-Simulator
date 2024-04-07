@@ -161,6 +161,7 @@ public class Scheduler implements Runnable {
             System.out.println("Program Duration: " + currentProgramDuration.toSeconds() + " seconds");
             System.out.println("Total Number of Elevator Movements: " + numMovements);
             gui.handleCompletedTime(currentProgramDuration);
+            gui.handleTotalMovements(String.valueOf(numMovements));
             doneRequests = true;
         }
     }
