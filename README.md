@@ -4,6 +4,8 @@
 
 Anand Balaram 101217776 Changed time format of program, made the Scheduler tell the Floor which Elevator arrived and wrote code to display end of program time and number of Elevator movements
 
+Alan Tang 101182160 Transient fault bugfixing
+
 <ins>Iteration 4</ins>
 
 Anand Balaram 101217776 Rewrote/fixed code to get complete iteration 3 functionality
