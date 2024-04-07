@@ -186,6 +186,9 @@ public class GUI{
     //works
     public void handleUpdateElevator(int elevatorId, int currFloor, Elevator.ElevatorState status){
         clearColumn(elevatorId-1);
+        if(currFloor == 0){
+            currFloor = 1;
+        }
         elevatorCells[FLOORS - currFloor][elevatorId-1].setText(String.valueOf(status));
         switch(status){
             case IDLE:
