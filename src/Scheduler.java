@@ -21,6 +21,7 @@ public class Scheduler implements Runnable {
     private boolean receivedLastRequest = false;
     private boolean doneRequests = false;
     private int numMovements = 0;
+    private GUI gui;
     private ArrayList<ElevatorStatus> elevatorStatuses;
     private HashMap<Integer, LocalTime> elevatorTimers; // key = Elevator (placed once status is moving/open) // val is time when it was placed
 
@@ -48,6 +49,7 @@ public class Scheduler implements Runnable {
             elevatorRequests.add(new ArrayList<>());
             elevatorStatuses.add(null);
         }
+        gui = new GUI();
     }
 
     private void getRequest() throws RemoteException{
@@ -59,6 +61,7 @@ public class Scheduler implements Runnable {
             }
             System.out.println();
             System.out.println("Got Request: " + getRequest);
+            gui.handleFloorButtonPressed(getRequest.getSourceFloor(), getRequest.getDirection().toString());
             if(getRequest.isLastRequest()){
                 receivedLastRequest = true;
                 System.out.println("Received last request");
@@ -79,6 +82,7 @@ public class Scheduler implements Runnable {
                 elevatorStatuses.set((status.getNumber() - 1), status); // update elevator status
                 System.out.println();
                 System.out.println("Got status for Elevator " + status.getNumber() + ": " + status);
+                gui.handleUpdateElevator(status.getNumber(), status.getCurrentFloor(), status.getCurrentState());
 
                 // when a status is received, clear the existing timers
                 // no need to adjust index because this is a hashmap
@@ -156,6 +160,7 @@ public class Scheduler implements Runnable {
             System.out.println("Finished last Request at " + formattedTime);
             System.out.println("Program Duration: " + currentProgramDuration.toSeconds() + " seconds");
             System.out.println("Total Number of Elevator Movements: " + numMovements);
+            gui.handleCompletedTime(currentProgramDuration);
             doneRequests = true;
         }
     }
@@ -272,9 +277,13 @@ public class Scheduler implements Runnable {
             if(requestPair.isPickedUp()){
                 elevatorRequests.get(elevatorStatus.getNumber()-1).remove(0);
                 activeRequests.remove(request);
+                gui.removeCarButtonPressed(elevatorStatus.getNumber(), request.getDestinationFloor());
+
             }
             else{
+                gui.handleCarButtonPressed(elevatorStatus.getNumber(), request.getDestinationFloor());
                 requestPair.setPickedUp(true);
+                gui.removeFloorButtonPressed(request.getSourceFloor(), request.getDirection().toString());
             }
         }
 
@@ -360,6 +369,7 @@ public class Scheduler implements Runnable {
                     toElevators.get(elevatorId-1).put(openCommand);
                     elevatorTimers.put(elevatorId, LocalTime.now().plusSeconds(openTime));
                     System.out.printf("TRANSIENT FAULT: Resending elevator %d command: DOORS_OPEN\n", elevatorId);
+                    gui.handleUpdateElevator(elevatorId, status.getCurrentFloor(), Elevator.ElevatorState.TRANSIENT_FAULT);
                     break;
                 case MOVING:
                     // hard fault, tell the elevator to shut down
@@ -367,6 +377,7 @@ public class Scheduler implements Runnable {
                     Command shutdownCommand = new Command(Elevator.ElevatorState.SHUTDOWN, Elevator.ElevatorMovement.STOP);
                     toElevators.get(elevatorId-1).put(shutdownCommand);
                     System.out.printf("HARD FAULT: Shutting down elevator %d\n", elevatorId);
+                    gui.handleUpdateElevator(elevatorId, status.getCurrentFloor(), Elevator.ElevatorState.HARD_FAULT);
                     elevatorTimers.remove(elevatorId);
                     activeRequests.remove(elevatorRequests.get(elevatorId-1).get(0).getRequest());
                     // set shutdown immediately.
