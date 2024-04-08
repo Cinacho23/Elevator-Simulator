@@ -12,6 +12,8 @@ Antonio Cinotti Ballarte 101181965 Created the GUI
 
 Raaghavan Pushpanathan 101117063  Handled the logic of the Scheduler selecting an elevator
 
+Aziz Hamad 101232108 Tried to complete the capacity logic 
+
 <ins>Iteration 4</ins>
 
 Anand Balaram 101217776 Rewrote/fixed code to get complete iteration 3 functionality
