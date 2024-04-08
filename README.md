@@ -1,5 +1,7 @@
 # SYSC3303_A3-5
 
+First run Scheduler, then ElevatorStart, then FloorStart
+
 <ins>Iteration 5</ins>
 
 Anand Balaram 101217776 Changed time format of program, made the Scheduler tell the Floor which Elevator arrived and wrote code to display end of program time and number of Elevator movements
