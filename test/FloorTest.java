@@ -25,7 +25,7 @@ class FloorTest {
         fakeScheduler = new FakeSharedDataInterfaceRequest();
         fakeFromScheduler = new FakeSharedDataInterfaceInteger();
         LocalTime time = LocalTime.parse("14:05:15.0");
-        testRequest = new Request(time, 1, Request.Direction.UP, 2, 0); // Example request
+        testRequest = new Request(time, 1, Request.Direction.UP, 2, 0, false); 
 
         // Initialize the Floor instance with the fake interfaces
         floor = new Floor(1, new ArrayList<>(), fakeScheduler, fakeFromScheduler);
@@ -38,9 +38,9 @@ class FloorTest {
     @Test
     void testPutInToSchedulerSuccessfully() throws RemoteException {
         // Send the request to the scheduler through the Floor instance
-        floor.putInToScheduler(testRequest); // Assume accessible for testing purposes
+        floor.putInToScheduler(testRequest); 
 
-        // Assert that the scheduler (fake) has exactly one request, indicating successful addition
+        // Assert that the scheduler has exactly one request, indicating successful addition
         assertEquals(1, fakeScheduler.size(), "The request should be added to the scheduler.");
     }
 
@@ -50,7 +50,7 @@ class FloorTest {
     @Test
     void testPutInToSchedulerRequestDetails() {
         // Send the request to the scheduler
-        floor.putInToScheduler(testRequest); // Assume accessible for testing
+        floor.putInToScheduler(testRequest);
 
         Request scheduledRequest = null;
         try {
@@ -71,14 +71,13 @@ class FloorTest {
      */
     @Test
     void testGetFromSchedulerTrue() {
-        /*
-        // Simulate the scheduler signaling that an elevator has arrived
-        fakeFromScheduler.put(true);
+        fakeFromScheduler.put(1); // 1 indicate arrival
+
+        // Fetch the arrival signal
+        Integer arrivalSignal = floor.getFromScheduler();
 
         // Assert the floor correctly interprets this signal
-        assertTrue(floor.getFromScheduler(), "Floor should receive a true value indicating an elevator has arrived.");
-
-         */
+        assertTrue(arrivalSignal > 0, "Floor should receive a positive value indicating an elevator has arrived.");
     }
 
     /**
@@ -86,13 +85,12 @@ class FloorTest {
      */
     @Test
     void testGetFromSchedulerFalse() {
-        /*
-        // Simulate the scheduler signaling that no elevator is arriving yet
-        fakeFromScheduler.put(false);
+        fakeFromScheduler.put(0); // 0 indicate no arrival
+
+        // Fetch the arrival signal
+        Integer arrivalSignal = floor.getFromScheduler();
 
         // Assert the floor correctly interprets the lack of an elevator arrival
-        assertFalse(floor.getFromScheduler(), "Floor should receive a false value indicating no elevator has arrived.");
-
-         */
+        assertEquals(0, arrivalSignal, "Floor should receive a 0 value indicating no elevator has arrived.");
     }
 }
