@@ -45,6 +45,8 @@ Raaghavan Pushpanathan 101117063 JUnit Testing
 
 Antonio Cinotti Ballarte 101181965 Created UML class diagram and sequence diagram
 
+Aziz Hamad 101232108 Junit Testing
+
 <ins>Iteration 3</ins>
 
 Alan Tang 101182160 Responsible for implementing UDP to start programs separately and connect sockets with a changeable number of floors/elevators. Updating Scheduler State Machine Diagram
