@@ -14,7 +14,7 @@ class RequestTest {
         int fault = 0;
 
         // Create Request object using the constructor
-        Request request = new Request(time, sourceFloor, direction, destinationFloor, fault);
+        Request request = new Request(time, sourceFloor, direction, destinationFloor, fault,false);
 
         // Test that the fields are initialized correctly
         assertEquals(time, request.getTime());
@@ -27,7 +27,7 @@ class RequestTest {
     @Test
     void testRequestToString() {
         LocalTime time = LocalTime.parse("14:05:25.0");
-        Request request = new Request(time, 3, Request.Direction.UP, 5, 0);
+        Request request = new Request(time, 3, Request.Direction.UP, 5, 0,false);
         String expectedToString = "Time: 14:05:25.000, Source Floor: 3, Direction: UP, Destination Floor: 5";
         assertEquals(expectedToString, request.toString());
     }
