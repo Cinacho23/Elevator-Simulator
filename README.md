@@ -10,14 +10,13 @@ Install JUnit and Mockito 3.8 (for tests)
 
 Compile the Code
 
-
 Run Scheduler.java
 
-  After execution, the GUI should be displayed
+After execution, the GUI should be displayed
   
-Run Elevator.java
+Run ElevatorStart.java
 
-Run Floor.java
+Run FloorStart.java
 
 
 <ins>Iteration 5</ins>
