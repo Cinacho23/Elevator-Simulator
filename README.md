@@ -8,11 +8,15 @@ Install Java Development Kit (JDK)
 
 Install JUnit and Mockito 3.8 (for tests)
 
+  org.junit.jupiter:junit-jupiter:5.9.0
+
+  org.mockito:mockito-junit-jupiter:3.8.0
+
 Compile the Code
 
 Run Scheduler.java
 
-After execution, the GUI should be displayed
+  After execution, the GUI should be displayed
   
 Run ElevatorStart.java
 
