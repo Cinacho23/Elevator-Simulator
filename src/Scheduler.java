@@ -74,82 +74,73 @@ public class Scheduler implements Runnable {
         }
     }
 
-    private void selectElevator() throws RemoteException{
-        // update elevator statuses
-        for(int i = 0; i < ElevatorStart.NUM_ELEVATORS; i++){
-            ElevatorStatus status = fromElevators.get(i);
-            if (status != null && !elevatorStatuses.contains(status)){
-                elevatorStatuses.set((status.getNumber() - 1), status); // update elevator status
-                System.out.println();
-                System.out.println("Got status for Elevator " + status.getNumber() + ": " + status);
-                gui.handleUpdateElevator(status.getNumber(), status.getCurrentFloor(), status.getCurrentState());
+private void selectElevator() throws RemoteException {
+    // update elevator statuses
+    for (int i = 0; i < ElevatorStart.NUM_ELEVATORS; i++) {
+        ElevatorStatus status = fromElevators.get(i);
+        if (status == null) {
+            continue; // Skip this iteration if status is null
+        }
+        
+        if (!elevatorStatuses.contains(status)) {
+            elevatorStatuses.set((status.getNumber() - 1), status); // Update elevator status
+            System.out.println("\nGot status for Elevator " + status.getNumber() + ": " + status);
+            gui.handleUpdateElevator(status.getNumber(), status.getCurrentFloor(), status.getCurrentState());
 
-                // when a status is received, clear the existing timers
-                // no need to adjust index because this is a hashmap
-                elevatorTimers.remove(status.getNumber());
+            // Clear the existing timers when a status is received
+            elevatorTimers.remove(status.getNumber());
 
-                // if the state is moving or open, these have potential to raise faults. Place the time you expect a response in
-                if (status.getCurrentState() == Elevator.ElevatorState.MOVING)
-                {
-                    elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(moveTime));
-                }
-                if (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN)
-                {
-                    elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(openTime));
-                }
+            // Place a timer if the state is MOVING or DOORS_OPEN, as these states have potential to raise faults
+            if (status.getCurrentState() == Elevator.ElevatorState.MOVING) {
+                elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(moveTime));
+            }
+            if (status.getCurrentState() == Elevator.ElevatorState.DOORS_OPEN) {
+                elevatorTimers.put(status.getNumber(), LocalTime.now().plusSeconds(openTime));
+            }
 
-                // if the shutdown response was received, re-provision requests
-                if (status.getCurrentState() == Elevator.ElevatorState.SHUTDOWN)
-                {
-                    for (RequestPickedUpPair request : elevatorRequests.get(status.getNumber()-1))
-                    {
-                        // re-select elevator to send
-                        if (!request.isPickedUp())
-                        {
-                            System.out.println("Re-provisioning request: " + request.getRequest());
-
-                            activeRequests.remove(request.getRequest());
-                            fromFloors.put(request.getRequest());
-                        }
+            // Reprovision requests if a shutdown status is received
+            if (status.getCurrentState() == Elevator.ElevatorState.SHUTDOWN) {
+                ArrayList<RequestPickedUpPair> requestsToReassign = elevatorRequests.get(status.getNumber() - 1);
+                for (RequestPickedUpPair request : requestsToReassign) {
+                    if (!request.isPickedUp()) {
+                        System.out.println("Re-provisioning request: " + request.getRequest());
+                        activeRequests.remove(request.getRequest());
+                        fromFloors.put(request.getRequest());
                     }
+                }
+                requestsToReassign.clear();
+            }
+        }
+    }
 
-                    elevatorRequests.get(status.getNumber()-1).clear();
+    // Assign requests to available elevators
+    if (unServicedRequest != -1) {
+        Request request = activeRequests.get(unServicedRequest);
+        int lowestScore = Integer.MAX_VALUE;
+        ElevatorStatus closestElevatorStatus = null;
+        for (ElevatorStatus status : elevatorStatuses) {
+            if (status != null && status.getCurrentState() != Elevator.ElevatorState.SHUTDOWN) {
+                int score = calculateScore(status, request.getSourceFloor());
+                if (score < lowestScore) {
+                    closestElevatorStatus = status;
+                    lowestScore = score;
                 }
             }
         }
-
-        // requests to available elevators
-        if(unServicedRequest != -1) {
-            setCurrentState(SchedulerState.SELECTING_ELEVATOR);
-            Request request = activeRequests.get(unServicedRequest);
-            Iterator<ElevatorStatus> iterator = elevatorStatuses.iterator();
-            //int leastDistance = FloorStart.NUM_FLOORS;
-            int lowestScore = Integer.MAX_VALUE;
-            ElevatorStatus closestElevatorStatus = null;
-            while (iterator.hasNext()) {
-                ElevatorStatus status = iterator.next();
-                if (status.getCurrentState() != Elevator.ElevatorState.SHUTDOWN)
-                {
-                    //int distance = Math.abs(status.getCurrentFloor() - request.getSourceFloor());
-                    int score = calculateScore(status, request.getSourceFloor());
-                    if (score < lowestScore){
-                        closestElevatorStatus = status;
-                        lowestScore = score;
-                    }
-                }
-            }
-            try
-            {
+        try {
+            if (closestElevatorStatus != null) {
                 assignToElevator(closestElevatorStatus, request);
-            }catch (Exception e)
-            {
-                // happens when there is no closestElevatorStatus
+            } else {
                 System.out.println("No elevators available: please restart the system");
             }
-            unServicedRequest = -1;
+        } catch (Exception e) {
+            System.out.println("Error in assigning elevator: " + e.getMessage());
         }
-        checkEndOfProgram();
+        unServicedRequest = -1;
     }
+    checkEndOfProgram();
+}
+
 
     public void checkEndOfProgram(){
         if(!doneRequests && receivedLastRequest && activeRequests.isEmpty()){
