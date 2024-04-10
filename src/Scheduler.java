@@ -34,7 +34,6 @@ public class Scheduler implements Runnable {
         IDLE,
         PROCESSING_REQUEST,
         SELECTING_ELEVATOR,
-        CHECKING_ELEVATOR_REQUESTS
     }
     public Scheduler(SharedDataInterface<Request> fromFloors, ArrayList<SharedDataInterface<Integer>> toFloors, SharedDataInterface<ElevatorStatus> fromElevators, ArrayList<SharedDataInterface<Command>> toElevators){
         this.fromFloors = fromFloors;
@@ -55,6 +54,7 @@ public class Scheduler implements Runnable {
     private void getRequest() throws RemoteException{
         Request getRequest = fromFloors.remove();
         if (getRequest != null) {
+            setCurrentState(SchedulerState.PROCESSING_REQUEST);
             if(firstRequestTime == null){
                 firstRequestTime = getRequest.getTime();
                 actualProgramStartScheduler = LocalTime.now();
@@ -120,6 +120,7 @@ public class Scheduler implements Runnable {
 
         // requests to available elevators
         if(unServicedRequest != -1) {
+            setCurrentState(SchedulerState.SELECTING_ELEVATOR);
             Request request = activeRequests.get(unServicedRequest);
             Iterator<ElevatorStatus> iterator = elevatorStatuses.iterator();
             //int leastDistance = FloorStart.NUM_FLOORS;
