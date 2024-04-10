@@ -1,14 +1,22 @@
 # SYSC3303_A3-5
 
 <ins>Detailed set up and test instructions.</ins>
+
 Download the Source Code
+
 Install Java Development Kit (JDK)
+
 Install JUnit and Mockito 3.8 (for tests)
+
 Compile the Code
 
+
 Run Scheduler.java
+
   After execution, the GUI should be displayed
+  
 Run Elevator.java
+
 Run Floor.java
 
 
